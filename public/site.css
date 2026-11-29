@@ -1,7 +1,7 @@
 /* Fonts, served from this site (mc-art cuts them to the characters used). All three are under the SIL Open Font License. */
 @font-face { font-family:"Atkinson Hyperlegible Next"; src:url(/fonts/atkinson.woff2) format("woff2"); font-weight:400 700; font-display:swap; }
 @font-face { font-family:"DM Mono"; src:url(/fonts/dm-mono.woff2) format("woff2"); font-weight:400; font-display:swap; }
-@font-face { font-family:"Outfit"; src:url(/fonts/outfit.woff2) format("woff2"); font-weight:300; font-display:swap; }
+@font-face { font-family:"Noto Sans"; src:url(/fonts/noto-sans.woff2) format("woff2"); font-weight:600; font-display:swap; }
 
 /* Layout: the page is a sky. Blue above, a warm horizon below, a sun by day and stars by night.
    Three projects first, then the ordered list, then the person, then everything else, small.
@@ -11,7 +11,7 @@
   --link:#006197; --coral:#e76250; --sun:#fddb72; --card:#f4fdff; --emblem:#006197; --eye:#fff6c9;
   --glow:rgba(253,219,114,.85); --cloud:rgba(255,255,255,.55); --stars:none; --glass:rgba(244,253,255,.42); --rule:#6fb2dc;
   --display:"Atkinson Hyperlegible Next","Segoe UI",Roboto,sans-serif;
-  --word:"Outfit","Avenir Next","Segoe UI",sans-serif;
+  --word:"Noto Sans","Segoe UI",Roboto,sans-serif;
   --body:"Atkinson Hyperlegible Next","Segoe UI",Roboto,sans-serif;
   --mono:"DM Mono",ui-monospace,Menlo,monospace;
 }
@@ -43,7 +43,7 @@ a:focus-visible { outline:3px solid var(--coral); outline-offset:3px; border-rad
 
 nav { display:flex; flex-wrap:wrap; gap:.25rem 1.5rem; align-items:baseline; font-family:var(--mono); font-size:.875rem; }
 nav .brand a { color:inherit; text-decoration:none; }
-nav .brand { font-family:var(--word); font-weight:300; font-size:1.75rem; line-height:1; letter-spacing:.01em; margin:0 auto 0 0; }
+nav .brand { font-family:var(--word); font-weight:600; font-size:2rem; line-height:1; letter-spacing:0; margin:0 auto 0 0; }
 
 .top { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:1rem; margin:0; padding:0; list-style:none; }
 /* each container is a sheet hanging from a rule: a solid line on top, a faint square-cornered pane below it */
@@ -95,7 +95,7 @@ nav .brand { font-family:var(--word); font-weight:300; font-size:1.75rem; line-h
 .rest { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 2.5rem; font-size:.9375rem; padding:.35rem 1.25rem; }
 .rest li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 1rem; align-items:baseline; align-content:start; padding:.4rem 0; border-bottom:1px solid var(--line); }
 .rest .name { font-weight:500; overflow-wrap:anywhere; }
-.rest .when { margin:0; font-size:.75rem; white-space:nowrap; }
+.rest .when { margin:0; font-size:.8125rem; white-space:nowrap; }
 .rest .note { grid-column:1 / -1; font-size:.875rem; }
 
 @media (max-width: 46rem) {
@@ -124,7 +124,7 @@ dialog.cv { width:100vw; height:100dvh; max-width:none; max-height:none; margin:
 .cv h3 { font-family:var(--display); font-weight:700; font-size:.875rem; letter-spacing:.08em; margin:1.4rem 0 .5rem; padding-bottom:.2rem; border-bottom:2px solid var(--rule); }
 .cv .job { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 1rem; align-items:baseline; margin:.7rem 0 .15rem; }
 .cv .job b { font-weight:700; }
-.cv .job span { font-family:var(--mono); font-size:.75rem; letter-spacing:.04em; color:var(--muted); white-space:nowrap; }
+.cv .job span { font-family:var(--mono); font-size:.8125rem; letter-spacing:.04em; color:var(--muted); white-space:nowrap; }
 .cv p { margin:0 0 .35rem; }
 :target { scroll-margin-top:1.5rem; animation:here 2.4s ease-out; }
 @keyframes here { from { background-color:var(--sun); } }

@@ -82,7 +82,7 @@ export function month(date: string): string {
 }
 
 export const note = (r: Ref) => r.notes || r.description
-export const when = (r: Ref) => [r.private ? 'private' : '', month(r.pushed)].filter(Boolean).join(' · ')
+export const when = (r: Ref) => [r.private ? 'Private' : '', month(r.pushed)].filter(Boolean).join(' · ')
 
 // Recommendations at the foot of a ref's page: siblings first, then home's order, then the newest of the rest.
 export function recommend(site: Site, r: Ref, n = 4): Ref[] {

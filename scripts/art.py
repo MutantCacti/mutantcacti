@@ -91,10 +91,10 @@ def pictures():
 
 # Latin, Latin-1 (é, £, µ, °), and the punctuation the text uses (– — ‘ ’ “ ” • … € ™ →).
 CHARACTERS = "U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2010-2027,U+2030-203A,U+20AC,U+2122,U+2190-2193,U+2212"
-FONTS = [   # source in assets/fonts, published name, the weights pages use
+FONTS = [   # source in assets/fonts, published name, the weights (or axes) pages use
     ("AtkinsonHyperlegibleNext-VariableFont_wght.ttf", "atkinson.woff2", (400, 700)),
     ("DMMono-Regular.ttf", "dm-mono.woff2", None),
-    ("Outfit-VariableFont_wght.ttf", "outfit.woff2", (300, 300)),
+    ("NotoSans-VariableFont_wdth_wght.ttf", "noto-sans.woff2", {"wght": 600, "wdth": 100}),   # the wordmark
 ]
 
 
@@ -105,11 +105,15 @@ def fonts():
     from fontTools.varLib import instancer
     out = OUT / "fonts"
     out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.woff2"):          # a font no longer listed is not published
+        if old.name not in {name for _, name, _ in FONTS}:
+            old.unlink()
     for src, name, weights in FONTS:
         font = TTFont(SRC / "fonts" / src)
         if weights:
-            lo, hi = weights
-            font = instancer.instantiateVariableFont(font, {"wght": lo if lo == hi else (lo, hi)})
+            axes = weights if isinstance(weights, dict) else {"wght": weights}
+            limits = {k: (v if not isinstance(v, tuple) or v[0] != v[1] else v[0]) for k, v in axes.items()}
+            font = instancer.instantiateVariableFont(font, limits)
             buf = io.BytesIO()     # reload the instance, so the subsetter reads finished tables
             font.save(buf)
             buf.seek(0)

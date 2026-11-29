@@ -26,7 +26,7 @@ const Gallery = ({ r }: { r: Ref }) => (
 
 export const RefPage = ({ s, r, cv }: { s: Site; r: Ref; cv: string }) => (
   <Layout
-    title={`${r.title} · mutantcacti`}
+    title={`${r.title} · MutantCacti`}
     description={note(r) || `${r.title}, a project by ${site.name}.`}
     path={'/' + encodeURIComponent(r.name)}
     sheet={cv}
@@ -34,7 +34,7 @@ export const RefPage = ({ s, r, cv }: { s: Site; r: Ref; cv: string }) => (
     <article id="ref" class="ref">
       {r.up && (
         <p class="crumb">
-          in <Name r={r.up} />
+          In <Name r={r.up} />
         </p>
       )}
       <h1>{r.title}</h1>
@@ -59,7 +59,7 @@ export const RefPage = ({ s, r, cv }: { s: Site; r: Ref; cv: string }) => (
 )
 
 export const NotFound = () => (
-  <Layout title="Not found · mutantcacti" description="There is no page here." path="/404">
+  <Layout title="Not found · MutantCacti" description="There is no page here." path="/404">
     <article class="ref">
       <h1>Nothing here</h1>
       <p>

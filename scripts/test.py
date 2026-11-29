@@ -5,7 +5,7 @@
     uv run mc-test types      TypeScript typecheck
     uv run mc-test pages      serve the site locally and check every page on desktop and phone, light and dark
     uv run mc-test privacy    no email or phone number in the built Worker or its résumé, including the live doc
-    uv run mc-test parity     the same site against the prototype in prototype/index.html
+    uv run mc-test parity     the same words as the prototype in prototype/index.html; pixel differences are reported only
 
 pages and parity run the Worker with its own local database (in .wrangler/test), loaded from seed.sql, and
 without a GitHub token or résumé doc, so they read the fixtures and give the same answer every time.
@@ -28,7 +28,6 @@ PROTOTYPE = (ROOT / "prototype" / "index.html").as_uri()
 VIEWS = [("desktop", 1200, 900), ("phone", 400, 860)]
 SCHEMES = ["light", "dark"]
 PRIVATE = ["nand-evolver", "gamejam"]       # private in the fixture; their GitHub links must never appear
-PIXEL_TOLERANCE = 0.01                       # parity: at most 1% of pixels may differ from the prototype
 
 # The same three patterns as src/stores/resume-parse.ts.
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
@@ -221,7 +220,7 @@ TEXT_PARTS = ["#top", "#list", "#me", "#rest"]
 
 def text(page, selector):
     """The words in an element, with runs of white space collapsed (source indentation is not rendered)."""
-    return " ".join(page.locator(selector).text_content().split())
+    return " ".join(page.locator(selector).text_content().split()).casefold()   # capitals changed on purpose since
 
 
 def differ(a_png, b_png):
@@ -255,8 +254,8 @@ def parity():
                     for part in TEXT_PARTS:
                         c.check(text(ours, part) == text(theirs, part), f"home {part} text matches {where}")
                 share = differ(ours.screenshot(full_page=True), theirs.screenshot(full_page=True))
-                print(f"  home {where}: {share:.2%} of pixels differ")
-                c.check(share <= PIXEL_TOLERANCE, f"home looks the same {where}: {share:.2%} of pixels differ")
+                # reported, not enforced: the site now differs from the prototype on purpose (wordmark, sizes)
+                print(f"  home {where}: {share:.2%} of pixels differ from the prototype")
                 if scheme == "light" and view == "desktop":
                     for n in names:
                         ours.goto(f"{BASE}/{n}", wait_until="networkidle")
