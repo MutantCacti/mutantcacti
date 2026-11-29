@@ -22,3 +22,4 @@ shelf/
 *.sw?
 *.tsbuildinfo
 *.sh
+data/
