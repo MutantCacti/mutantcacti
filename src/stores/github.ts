@@ -1,6 +1,7 @@
 // What GitHub says about each ref: description, last push, privacy, an organisation's picture, and my bio.
 // One GraphQL request for everything, cached for ten minutes. Nothing here is written to the database.
-// Without a GITHUB_TOKEN (local runs, tests) the answer comes from github-fixture.json instead.
+// Without a GITHUB_TOKEN (local runs, tests), or when GitHub refuses it (expired), the answer comes from
+// github-fixture.json instead.
 
 import fixture from './github-fixture.json'
 import type { Row } from './db'
@@ -55,9 +56,12 @@ async function ask(token: string, rows: Row[]): Promise<GitHub> {
     headers: { authorization: `bearer ${token}`, 'content-type': 'application/json', 'user-agent': 'mutantcacti.com' },
     body: JSON.stringify({ query: q.text }),
   })
+  // An expired or revoked token answers 401 with no data: say so, and let the caller fall back.
+  if (!res.ok) throw new Error(`GitHub answered ${res.status}`)
   // Errors for single fields (a repository the token cannot see) come back beside partial data; keep the data.
-  const body = (await res.json()) as { data?: Answer }
-  const data = body.data ?? {}
+  const body = (await res.json()) as { data?: Answer; errors?: { message: string }[] }
+  if (!body.data) throw new Error(`GitHub gave no data: ${body.errors?.[0]?.message ?? 'no reason'}`)
+  const data = body.data
   const refs: Record<string, Live> = {}
   q.names.forEach((name, i) => {
     const n = data[`r${i}`] as Exclude<Answer[string], { bio: string | null }>
@@ -73,17 +77,26 @@ async function ask(token: string, rows: Row[]): Promise<GitHub> {
   return { bio: data.profile?.bio ?? '', refs }
 }
 
+function fromFixture(): GitHub {
+  const refs: Record<string, Live> = {}
+  for (const [name, live] of Object.entries(fixture.refs as Record<string, Live>)) refs[name] = publicView(live)
+  return { bio: fixture.bio, refs }
+}
+
 export async function github(env: { GITHUB_TOKEN?: string }, rows: Row[], ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<GitHub> {
-  if (!env.GITHUB_TOKEN) {
-    const refs: Record<string, Live> = {}
-    for (const [name, live] of Object.entries(fixture.refs as Record<string, Live>)) refs[name] = publicView(live)
-    return { bio: fixture.bio, refs }
-  }
+  if (!env.GITHUB_TOKEN) return fromFixture()
   const key = new Request('https://mutantcacti.com/_cache/github?' + rows.map((r) => r.github_url ?? '').join(','))
   const cache = (caches as unknown as { default: Cache }).default
   const hit = await cache.match(key)
   if (hit) return (await hit.json()) as GitHub
-  const fresh = await ask(env.GITHUB_TOKEN, rows)
+  let fresh: GitHub
+  try {
+    fresh = await ask(env.GITHUB_TOKEN, rows)
+  } catch (e) {
+    // the page still draws, from the fixture, and nothing is cached, so a new token takes effect at once
+    console.error('github: using the fixture;', e)
+    return fromFixture()
+  }
   const put = cache.put(key, new Response(JSON.stringify(fresh), { headers: { 'cache-control': `max-age=${TTL}` } }))
   if (ctx) ctx.waitUntil(put)
   else await put
