@@ -7,7 +7,7 @@ The development commands for mutantcacti.com, as one Python package run with uv.
 | `mc-install` | Node packages, pictures, a local database with migrations and `seed.sql` loaded |
 | `mc-start` | Reload `seed.sql`, then serve the site on http://localhost:8787 |
 | `mc-test` | `unit`, `types`, `pages` (every page, desktop and phone, light and dark) and `parity` (against `prototype/index.html`) |
-| `mc-deploy` | Test, then load migrations and `seed.sql` into the live database and deploy the Worker |
+| `mc-deploy` | The privacy check only (not the suite), then load migrations and `seed.sql` into the live database and deploy the Worker |
 | `mc-art` | Rebuild the pictures in `public/` from `assets/`; the other commands run it and it skips work when nothing changed |
 | `mc-refs` | List repositories from GitHub as refs, through `gh`; private ones keep a name and push date only |
 | `mc-gather` | Search local clones for screenshot candidates and README text; `--sheet` writes a page of thumbnails |

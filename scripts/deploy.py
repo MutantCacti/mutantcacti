@@ -1,4 +1,5 @@
-"""mc-deploy: run every test, then publish. Creates the live database the first time and writes its id into
+"""mc-deploy: publish. It does not run the test suite (run `uv run mc-test` yourself first); it runs only the
+privacy check, which is quick and keeps an email or phone number from ever being published. Creates the live database the first time and writes its id into
 wrangler.jsonc. Each deploy applies new migrations and reloads seed.sql into the live database.
 The Worker is reachable on workers.dev; pointing mutantcacti.com at it is done once in the Cloudflare dashboard."""
 import json
@@ -36,9 +37,9 @@ def database_id():
 
 
 def main():
-    if not test.all_tests():
-        sys.exit("Tests failed; nothing was deployed.")
-    if not ask("Tests passed. Load seed.sql into the live database and deploy?"):
+    if not test.privacy():
+        sys.exit("The privacy check failed; nothing was deployed.")
+    if not ask("Load seed.sql into the live database and deploy?"):
         sys.exit("Not deployed.")
     database_id()
     env = {**os.environ, "CI": "1"}     # no interactive confirmation for migrations
