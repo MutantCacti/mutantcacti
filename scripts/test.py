@@ -1,10 +1,11 @@
 """mc-test: every check, or one group.
 
-    uv run mc-test            unit, types, privacy, pages, parity
+    uv run mc-test            unit, types, privacy, pages, admin, parity
     uv run mc-test unit       the Python tools' unit tests and the résumé's (node --test tests/)
     uv run mc-test types      TypeScript typecheck
     uv run mc-test pages      serve the site locally and check every page on desktop and phone, light and dark
     uv run mc-test privacy    no email or phone number in the built Worker or its résumé, including the live doc
+    uv run mc-test admin      /admin: shut without Access, then every edit, tick, upload and refusal with it
     uv run mc-test parity     the same words as the prototype in prototype/index.html; pixel differences are reported only
 
 pages and parity run the Worker with its own local database (in .wrangler/test), loaded from seed.sql, and
@@ -18,6 +19,8 @@ import subprocess
 import sys
 import time
 import unittest
+import urllib.error
+import urllib.parse
 import urllib.request
 
 from . import art
@@ -65,6 +68,7 @@ def privacy():
     run(["npx", "--no-install", "wrangler", "deploy", "--dry-run", "--outdir", out], check=False, capture_output=True)
     files = [p for p in out.rglob("*") if p.is_file() and p.suffix in (".js", ".mjs", ".map", ".txt", ".md", ".json")]
     c.check(files, "the Worker builds")
+    c.check("ADMIN_DEV" not in (ROOT / "wrangler.jsonc").read_text(), "the local /admin bypass is not in wrangler.jsonc")
     for p in files:
         text = p.read_text(errors="ignore")
         if p.suffix in (".js", ".mjs", ".map"):
@@ -112,13 +116,13 @@ def types():
 
 
 @contextlib.contextmanager
-def server():
+def server(*extra):
     art.build()
     if TEST_STATE.exists():
         shutil.rmtree(TEST_STATE)
     load_local(TEST_STATE)
     cmd = ["npx", "--no-install", "wrangler", "dev", "--port", str(TEST_PORT), "--persist-to", str(TEST_STATE),
-           "--var", "GITHUB_TOKEN:", "--var", "RESUME_DOC:"]
+           "--var", "GITHUB_TOKEN:", "--var", "RESUME_DOC:", *extra]
     proc = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     try:
         for _ in range(120):
@@ -302,7 +306,109 @@ def parity():
     return c.done("Parity")
 
 
-GROUPS = {"unit": unit, "types": types, "privacy": privacy, "pages": pages, "parity": parity}
+def post(path, data, origin=BASE):
+    """A form post as another site (or no browser at all) would send it."""
+    req = urllib.request.Request(BASE + path, data=urllib.parse.urlencode(data).encode(), method="POST",
+                                 headers={"origin": origin, "content-type": "application/x-www-form-urlencoded"})
+    try:
+        return urllib.request.urlopen(req).status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+def status(path):
+    try:
+        return urllib.request.urlopen(BASE + path).status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+def admin():
+    say("Admin")
+    c = Checks()
+    with server():
+        for path in ["/admin", "/admin/shelf"]:
+            c.check(status(path) == 403, f"{path} is shut without Access")
+        c.check(post("/admin/shelf/notes", {"value": "x"}) == 403, "saving is shut without Access")
+        c.check("Disallow: /admin" in urllib.request.urlopen(BASE + "/robots.txt").read().decode(), "robots.txt keeps /admin out of search")
+    with server("--var", "ADMIN_DEV:1"), browser() as b:
+        page = b.new_page(viewport={"width": 1200, "height": 900})
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        names = ref_names()
+        page.goto(BASE + "/admin", wait_until="networkidle")
+        c.check(page.locator(".admin-list li").count() == len(names), f"/admin lists all {len(names)} refs")
+        c.check(page.locator(".tick.on").count() == 0, "every field of every ref starts unticked")
+        c.check(post("/admin/shelf/notes", {"value": "x"}, origin="https://elsewhere.example") == 403, "a form posted from another site is refused")
+
+        def flash():
+            return page.locator(".flash").inner_text() if page.locator(".flash").count() else ""
+
+        page.goto(BASE + "/admin/shelf", wait_until="networkidle")
+        page.fill('textarea[name="value"]', "Sends a thing to me, from any device.")
+        page.click("text=Save notes")
+        c.check("saved" in flash(), "notes save")
+        page.fill('form[action$="/title"] input[name="value"]', "Shelf")
+        page.click("text=Save title")
+        page.goto(BASE + "/shelf", wait_until="networkidle")
+        c.check(page.locator("h1").inner_text() == "Shelf", "a saved title shows on the page")
+        c.check("Sends a thing to me" in page.locator(".notes").inner_text(), "saved notes show on the page")
+        page.goto(BASE + "/", wait_until="networkidle")
+        c.check("Sends a thing to me" in page.locator("#p-shelf").inner_text(), "notes replace GitHub's description on the home page")
+
+        page.goto(BASE + "/admin/shelf", wait_until="networkidle")
+        page.click('form.tickform:has(input[value="notes"]) button')
+        c.check("ticked" in flash() and page.locator('button.tickbutton.on').count() == 1, "a field ticks")
+        page.goto(BASE + "/admin", wait_until="networkidle")
+        row = page.locator("li:has(a[href='/admin/shelf'])")
+        c.check(row.locator(".tick.on").inner_text().strip() == "✓ Notes", "the list shows the tick")
+        c.check(page.locator(".tick.on").count() == 1, "ticking one field ticks nothing else")
+        page.goto(BASE + "/admin/shelf", wait_until="networkidle")
+        page.click('form.tickform:has(input[value="notes"]) button')
+        c.check("unticked" in flash() and page.locator('button.tickbutton.on').count() == 0, "and unticks")
+
+        for bad in ["Call me on +44 7700 900123", "write to someone@example.org", "KY16 9ZZ"]:
+            page.fill('textarea[name="value"]', bad)
+            page.click("text=Save notes")
+            c.check(flash().startswith("Not saved"), f"notes holding {bad!r} are refused")
+        page.goto(BASE + "/shelf", wait_until="networkidle")
+        c.check("Sends a thing to me" in page.locator(".notes").inner_text(), "a refused save leaves the notes as they were")
+
+        page.goto(BASE + "/admin/shelf", wait_until="networkidle")
+        before = page.locator(".media li").count()
+        page.set_input_files('input[name="file"]', str(ROOT / "assets" / "vcs-pfp.png"))
+        page.fill('form.add input[name="alt"]', "A test picture")
+        page.click("form.add >> text=Add")
+        c.check(flash() == "Added." and page.locator(".media li").count() == before + 1, "a picture uploads")
+        page.fill('form.add input[name="url"]', "https://youtu.be/dQw4w9WgXcQ")
+        page.fill('form.add input[name="alt"]', "A test video")
+        page.click("form.add >> text=Add")
+        c.check(page.locator(".media li").count() == before + 2, "a YouTube link adds a video")
+        page.fill('form.add input[name="url"]', "https://example.com/a.png")
+        page.fill('form.add input[name="alt"]', "mail me at someone@example.org")
+        page.click("form.add >> text=Add")
+        c.check(flash().startswith("Not saved") and page.locator(".media li").count() == before + 2, "alt text with an email is refused")
+        page.goto(BASE + "/shelf", wait_until="networkidle")
+        upload = page.locator('.gallery img[src^="/media/"]')
+        c.check(upload.count() == 1 and page.evaluate("[...document.querySelectorAll('.gallery img')].every(i => i.naturalWidth > 0)"), "the upload shows on the page")
+        c.check(page.locator('iframe[src*="youtube-nocookie.com/embed/dQw4w9WgXcQ"]').count() == 1, "the video shows on the page")
+        src = upload.get_attribute("src") if upload.count() else "/media/none"
+
+        page.goto(BASE + "/admin/shelf", wait_until="networkidle")
+        last = page.locator(".media li").count() - 1
+        page.locator(".media li").nth(last).locator("text=Up").click()
+        c.check(page.locator(".media li").nth(last - 1).locator('input[name="alt"]').input_value() == "A test video", "media moves up")
+        page.locator('.media li:has(img[src^="/media/"])').locator("text=Remove").click()
+        c.check(status(src) == 404, "removing an upload deletes its file")
+        c.check(not errors, f"no script errors in /admin: {errors[:3]}")
+        for path in ["/", "/shelf", "/admin", "/admin/shelf"]:
+            page.goto(BASE + path, wait_until="networkidle")
+            c.check(not private_in(page.content(), allow_profile=True), f"{path} holds no email or phone number after the edits")
+        page.close()
+    return c.done("Admin")
+
+
+GROUPS = {"unit": unit, "types": types, "privacy": privacy, "pages": pages, "admin": admin, "parity": parity}
 
 
 def all_tests():

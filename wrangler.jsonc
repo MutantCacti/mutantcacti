@@ -9,12 +9,15 @@
   "assets": { "directory": "./public" },
   // the résumé's Google Doc; its public export is read and cleaned on load (src/stores/resume.ts)
   "vars": { "RESUME_DOC": "1e8cOt9UXZnNmj4_GXbxso5j6i0bwbrzC9m8USY-2_q0" },
+  // pictures uploaded in /admin, served at /media/<key>
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "mutantcacti-media" }],
   // Cloudflare Browser Rendering (Workers Paid): prints /resume.pdf
   "browser": { "binding": "BROWSER" },
   "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
   "d1_databases": [
     { "binding": "DB", "database_name": "mutantcacti", "database_id": "3067d09f-28e9-4aa2-a373-06e9d25e9cdb", "migrations_dir": "migrations" }
   ],
-  // GITHUB_TOKEN is a secret (`wrangler secret put GITHUB_TOKEN`). Without it the site reads src/stores/github-fixture.json.
+  // Secrets (`wrangler secret put NAME`): GITHUB_TOKEN (without it the site reads src/stores/github-fixture.json),
+  // ACCESS_TEAM and ACCESS_AUD (without them /admin refuses everyone).
   "observability": { "enabled": true }
 }

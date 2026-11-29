@@ -1,5 +1,5 @@
--- The site's own data. Edit this file, then `uv run mc-start` (local) or `uv run mc-deploy` (live) loads it.
--- It replaces every row, so this file is the single editable copy.
+-- The site's data. The live database is the source of truth (edit it in /admin); `uv run mc-pull` rewrites this
+-- file from it. mc-start and mc-test load this file locally; mc-deploy loads it only into an empty live database.
 DELETE FROM ref_up;
 DELETE FROM ref_down;
 DELETE FROM ref;

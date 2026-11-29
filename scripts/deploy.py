@@ -1,6 +1,7 @@
 """mc-deploy: publish. It does not run the test suite (run `uv run mc-test` yourself first); it runs only the
 privacy check, which is quick and keeps an email or phone number from ever being published. Creates the live database the first time and writes its id into
-wrangler.jsonc. Each deploy applies new migrations and reloads seed.sql into the live database.
+wrangler.jsonc, and the R2 bucket for uploads. Each deploy applies new migrations. seed.sql is loaded only into an
+empty live database: since /admin, the live database is the source of truth (mc-pull copies it back into seed.sql).
 The Worker is reachable on workers.dev; pointing mutantcacti.com at it is done once in the Cloudflare dashboard."""
 import json
 import os
@@ -40,14 +41,32 @@ def database_id():
     return found
 
 
+def bucket():
+    listed = wrangler("r2", "bucket", "list", capture_output=True, text=True).stdout
+    if "mutantcacti-media" not in listed:
+        say("Creating the R2 bucket for uploads")
+        wrangler("r2", "bucket", "create", "mutantcacti-media", env={**os.environ, "CI": "1"})
+
+
+def empty(env):
+    out = wrangler("d1", "execute", DB, "--remote", "--json", "--command", "SELECT count(*) AS n FROM ref",
+                   capture_output=True, text=True, env=env)
+    return json.loads(out.stdout)[0]["results"][0]["n"] == 0
+
+
 def main():
     if not test.privacy():
         sys.exit("The privacy check failed; nothing was deployed.")
-    if not ask("Load seed.sql into the live database and deploy?"):
+    if not ask("Deploy?"):
         sys.exit("Not deployed.")
     database_id()
     env = {**os.environ, "CI": "1"}     # no interactive confirmation for migrations
+    bucket()
     wrangler("d1", "migrations", "apply", DB, "--remote", env=env)
-    wrangler("d1", "execute", DB, "--remote", "--file", "seed.sql", env=env)
+    if empty(env):
+        say("The live database is empty: loading seed.sql")
+        wrangler("d1", "execute", DB, "--remote", "--file", "seed.sql", env=env)
+    else:
+        say("The live database keeps its data (edit it in /admin; mc-pull copies it into seed.sql)")
     wrangler("deploy")
     run(["git", "status", "--short", "wrangler.jsonc"], check=False)

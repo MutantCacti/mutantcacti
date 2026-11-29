@@ -1,0 +1,317 @@
+// /admin: where I update each ref's title, notes and media, and tick each field once it is right.
+// Plain forms, one small form per action, each answering with a redirect back to the page it came from.
+// Saving refuses any email address, phone number or postcode: the database is saved text too.
+
+import { Hono } from 'hono'
+import type { Context } from 'hono'
+import { Layout } from '../components/Layout'
+import { build, month, type Ref } from '../model'
+import { site } from '../site'
+import { FIELDS, load, setMedia, setText, setTick, type Field, type Media, type Row } from '../stores/db'
+import { github } from '../stores/github'
+import { private_ } from '../stores/resume-parse'
+import { verify } from './access'
+
+export type AdminEnv = {
+  DB: D1Database
+  MEDIA: R2Bucket
+  GITHUB_TOKEN?: string
+  ACCESS_TEAM?: string
+  ACCESS_AUD?: string
+  ADMIN_DEV?: string // "1" only in local runs (mc-start, mc-test); mc-test privacy fails if it is ever in wrangler.jsonc
+}
+
+type C = Context<{ Bindings: AdminEnv }>
+
+const LABELS: Record<Field, string> = { title: 'Title', notes: 'Notes', screenshots: 'Media' }
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif']
+const MAX_UPLOAD = 10 * 1024 * 1024
+const REFUSED = 'Not saved: it contains an email address, a phone number or a postcode.'
+
+export const admin = new Hono<{ Bindings: AdminEnv }>()
+
+// ---------- who may come in ----------
+
+admin.use('*', async (c, next) => {
+  c.header('cache-control', 'no-store')
+  c.header('x-robots-tag', 'noindex, nofollow')
+  if (c.env.ADMIN_DEV !== '1') {
+    const who = await verify(c.req.header('cf-access-jwt-assertion'), { team: c.env.ACCESS_TEAM, aud: c.env.ACCESS_AUD, email: site.email })
+    if (!who.ok) return c.text(`Forbidden: ${who.why}.`, 403)
+  }
+  // a form posted from another site, riding on my sign-in, is refused
+  if (c.req.method === 'POST' && c.req.header('origin') !== new URL(c.req.url).origin) return c.text('Forbidden: posted from another site.', 403)
+  await next()
+})
+
+// ---------- reading ----------
+
+async function everything(c: C) {
+  const tables = await load(c.env.DB)
+  const s = build(tables, await github(c.env, tables.refs, c.executionCtx))
+  return { rows: tables.refs.filter((r) => r.name !== 'home'), refs: s.refs }
+}
+
+const back = (c: C, name: string, note?: string) =>
+  c.redirect(`/admin/${encodeURIComponent(name)}${note ? '?note=' + encodeURIComponent(note) : ''}`, 303)
+
+async function row(c: C): Promise<Row | null> {
+  const name = c.req.param('name')
+  return (await load(c.env.DB)).refs.find((r) => r.name === name && r.name !== 'home') ?? null
+}
+
+// ---------- pages ----------
+
+const Ticks = ({ row }: { row: Row }) => (
+  <span class="ticks">
+    {FIELDS.map((f) => (
+      <span class={row.admin[f] ? 'tick on' : 'tick'}>
+        {row.admin[f] ? '✓ ' : ''}
+        {LABELS[f]}
+      </span>
+    ))}
+  </span>
+)
+
+const missing = (row: Row) => [!row.notes && 'no notes', !row.screenshots.length && 'no media'].filter(Boolean).join(', ')
+
+const AdminPage = ({ title, children }: { title: string; children?: unknown }) => (
+  <Layout title={`${title} · admin · mutantcacti`} description="Admin." path="/admin" head={<meta name="robots" content="noindex, nofollow" />}>
+    <article class="ref admin">{children as never}</article>
+  </Layout>
+)
+
+admin.get('/', async (c) => {
+  const { rows, refs } = await everything(c)
+  const pushed = (r: Row) => refs.get(r.name)?.pushed ?? ''
+  const sorted = [...rows].sort((a, b) => pushed(b).localeCompare(pushed(a)))
+  const done = rows.filter((r) => FIELDS.every((f) => r.admin[f])).length
+  return c.html(
+    <AdminPage title="Refs">
+      <h1>Admin</h1>
+      <p class="when">
+        {rows.length} refs, newest push first. {done} with every field ticked.
+      </p>
+      <ul class="admin-list">
+        {sorted.map((r) => {
+          const ref = refs.get(r.name)
+          return (
+            <li>
+              <a class="name" href={`/admin/${encodeURIComponent(r.name)}`}>
+                {r.title || r.name}
+              </a>
+              <span class="when">{[ref?.private && 'Private', month(pushed(r))].filter(Boolean).join(' · ')}</span>
+              <Ticks row={r} />
+              {missing(r) && <span class="missing">{missing(r)}</span>}
+            </li>
+          )
+        })}
+      </ul>
+    </AdminPage>,
+  )
+})
+
+const TickForm = ({ row, field }: { row: Row; field: Field }) => (
+  <form method="post" action={`/admin/${encodeURIComponent(row.name)}/tick`} class="tickform">
+    <input type="hidden" name="field" value={field} />
+    <input type="hidden" name="ticked" value={row.admin[field] ? '0' : '1'} />
+    <button type="submit" class={row.admin[field] ? 'tickbutton on' : 'tickbutton'} aria-pressed={row.admin[field] ? 'true' : 'false'}>
+      {row.admin[field] ? `✓ ${LABELS[field]} ticked` : `Tick ${LABELS[field].toLowerCase()}`}
+    </button>
+  </form>
+)
+
+const still = (m: Media) => ('src' in m ? m.src : `https://i.ytimg.com/vi/${m.youtube}/hqdefault.jpg`)
+
+admin.get('/:name', async (c) => {
+  const r = await row(c)
+  if (!r) return c.text('No such ref.', 404)
+  const { refs } = await everything(c)
+  const ref = refs.get(r.name) as Ref
+  const base = `/admin/${encodeURIComponent(r.name)}`
+  const note = c.req.query('note')
+  return c.html(
+    <AdminPage title={r.title || r.name}>
+      <p class="crumb">
+        <a href="/admin">Admin</a> · <a href={'/' + encodeURIComponent(r.name)}>See the page</a>
+      </p>
+      <h1>{r.title || r.name}</h1>
+      <p class="when">
+        {[ref.private && 'Private', month(ref.pushed), ref.description && `GitHub says: ${ref.description}`].filter(Boolean).join(' · ')}
+      </p>
+      {note && (
+        <p class="flash" role="status">
+          {note}
+        </p>
+      )}
+
+      <section class="field">
+        <h2>Title</h2>
+        <form method="post" action={`${base}/title`}>
+          <label>
+            Shown instead of the name <span class="when">({r.name})</span>
+            <input name="value" value={r.title ?? ''} />
+          </label>
+          <button type="submit">Save title</button>
+        </form>
+        <TickForm row={r} field="title" />
+      </section>
+
+      <section class="field">
+        <h2>Notes</h2>
+        <form method="post" action={`${base}/notes`}>
+          <label>
+            My words; GitHub's description shows only while this is empty
+            <textarea name="value" rows={6}>
+              {r.notes ?? ''}
+            </textarea>
+          </label>
+          <button type="submit">Save notes</button>
+        </form>
+        <TickForm row={r} field="notes" />
+      </section>
+
+      <section class="field">
+        <h2>Media</h2>
+        <ol class="media">
+          {r.screenshots.map((m, i) => (
+            <li>
+              <img src={still(m)} alt="" />
+              <form method="post" action={`${base}/media/${i}/alt`} class="alt">
+                <label>
+                  Alt text
+                  <input name="alt" value={m.alt} required />
+                </label>
+                <button type="submit">Save</button>
+              </form>
+              <span class="moves">
+                <form method="post" action={`${base}/media/${i}/up`}>
+                  <button type="submit" disabled={i === 0}>
+                    Up
+                  </button>
+                </form>
+                <form method="post" action={`${base}/media/${i}/down`}>
+                  <button type="submit" disabled={i === r.screenshots.length - 1}>
+                    Down
+                  </button>
+                </form>
+                <form method="post" action={`${base}/media/${i}/remove`}>
+                  <button type="submit">Remove</button>
+                </form>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <form method="post" action={`${base}/media/add`} enctype="multipart/form-data" class="add">
+          <label>
+            Upload a picture (PNG, JPEG, WebP, GIF or AVIF, up to 10 MB)
+            <input type="file" name="file" accept={IMAGE_TYPES.join(',')} />
+          </label>
+          <label>
+            or paste a link (a YouTube video, or an image at https://…)
+            <input name="url" type="url" />
+          </label>
+          <label>
+            Alt text
+            <input name="alt" required />
+          </label>
+          <button type="submit">Add</button>
+        </form>
+        <TickForm row={r} field="screenshots" />
+      </section>
+    </AdminPage>,
+  )
+})
+
+// ---------- saving ----------
+
+admin.post('/:name/:field{title|notes}', async (c) => {
+  const r = await row(c)
+  if (!r) return c.text('No such ref.', 404)
+  const field = c.req.param('field') as 'title' | 'notes'
+  const value = String((await c.req.parseBody()).value ?? '').trim()
+  if (private_(value)) return back(c, r.name, REFUSED)
+  await setText(c.env.DB, r.name, field, value || null)
+  return back(c, r.name, `${LABELS[field]} saved.`)
+})
+
+admin.post('/:name/tick', async (c) => {
+  const r = await row(c)
+  if (!r) return c.text('No such ref.', 404)
+  const body = await c.req.parseBody()
+  const field = String(body.field) as Field
+  if (!FIELDS.includes(field)) return c.text('No such field.', 400)
+  const ticked = body.ticked === '1'
+  await setTick(c.env.DB, r.name, field, ticked)
+  return back(c, r.name, `${LABELS[field]} ${ticked ? 'ticked' : 'unticked'}.`)
+})
+
+/** A YouTube video id, from any of the usual link shapes. */
+export function youtube(url: URL): string | null {
+  const id =
+    url.hostname === 'youtu.be'
+      ? url.pathname.slice(1)
+      : /(^|\.)youtube(-nocookie)?\.com$/.test(url.hostname)
+        ? (url.searchParams.get('v') ?? url.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)?.[1] ?? '')
+        : ''
+  return /^[\w-]{11}$/.test(id) ? id : null
+}
+
+const slug = (s: string) => s.toLowerCase().replace(/[0-9]{4,}/g, '').replace(/[^a-z0-9.]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'file'
+
+admin.post('/:name/media/add', async (c) => {
+  const r = await row(c)
+  if (!r) return c.text('No such ref.', 404)
+  const body = await c.req.parseBody()
+  const alt = String(body.alt ?? '').trim()
+  const link = String(body.url ?? '').trim()
+  const file = body.file
+  if (!alt) return back(c, r.name, 'Not added: every picture or video needs alt text.')
+  if (private_(alt) || private_(link)) return back(c, r.name, REFUSED)
+  let item: Media
+  if (file instanceof File && file.size > 0) {
+    if (!IMAGE_TYPES.includes(file.type)) return back(c, r.name, 'Not added: that file is not a PNG, JPEG, WebP, GIF or AVIF picture.')
+    if (file.size > MAX_UPLOAD) return back(c, r.name, 'Not added: pictures can be up to 10 MB.')
+    // named by time in base 36 and a few random letters: no long run of digits, which would read as a phone number
+    const stamp = Date.now().toString(36) + [...crypto.getRandomValues(new Uint8Array(4))].map((b) => String.fromCharCode(97 + (b % 26))).join('')
+    const key = `${slug(r.name)}/${stamp}-${slug(file.name)}`
+    await c.env.MEDIA.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } })
+    item = { src: `/media/${key}`, alt }
+  } else if (link) {
+    let url: URL
+    try {
+      url = new URL(link)
+    } catch {
+      return back(c, r.name, 'Not added: that is not a link.')
+    }
+    if (url.protocol !== 'https:') return back(c, r.name, 'Not added: links must start with https://.')
+    const id = youtube(url)
+    item = id ? { youtube: id, alt } : { src: url.href, alt }
+  } else return back(c, r.name, 'Not added: choose a file or paste a link.')
+  await setMedia(c.env.DB, r.name, [...r.screenshots, item])
+  return back(c, r.name, 'Added.')
+})
+
+admin.post('/:name/media/:i{[0-9]+}/:op{alt|up|down|remove}', async (c) => {
+  const r = await row(c)
+  if (!r) return c.text('No such ref.', 404)
+  const i = Number(c.req.param('i'))
+  const op = c.req.param('op')
+  const media = [...r.screenshots]
+  if (i >= media.length) return back(c, r.name, 'That item is gone; the page was out of date.')
+  if (op === 'alt') {
+    const alt = String((await c.req.parseBody()).alt ?? '').trim()
+    if (!alt) return back(c, r.name, 'Not saved: alt text cannot be empty.')
+    if (private_(alt)) return back(c, r.name, REFUSED)
+    media[i] = { ...media[i], alt }
+  } else if (op === 'remove') {
+    const [gone] = media.splice(i, 1)
+    if ('src' in gone && gone.src.startsWith('/media/')) await c.env.MEDIA.delete(gone.src.slice('/media/'.length))
+  } else {
+    const j = op === 'up' ? i - 1 : i + 1
+    if (j < 0 || j >= media.length) return back(c, r.name)
+    ;[media[i], media[j]] = [media[j], media[i]]
+  }
+  await setMedia(c.env.DB, r.name, media)
+  return back(c, r.name, op === 'alt' ? 'Alt text saved.' : op === 'remove' ? 'Removed.' : 'Moved.')
+})

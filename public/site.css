@@ -178,3 +178,28 @@ body.print::before { display:none; }
 body.print .cv-page { border:0; background:#fff; }
 body.print .cv-page .sheet { padding:0; max-width:none; }
 body.print .cv .get { display:none; }
+
+/* /admin: plain forms on the same sheets as the rest of the site */
+.admin h2 { font-family:var(--display); font-weight:700; font-size:1.25rem; margin:0 0 .5rem; }
+.admin .field { border-top:1px solid var(--line); padding-top:1rem; display:flex; flex-direction:column; gap:.6rem; }
+.admin form { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:end; margin:0; }
+.admin label { display:flex; flex-direction:column; gap:.25rem; flex:1 1 18rem; min-width:0; font-size:1rem; }
+.admin input, .admin textarea { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:2px; padding:.45rem .6rem; width:100%; box-sizing:border-box; }
+.admin textarea { resize:vertical; }
+.admin button { font:inherit; font-weight:700; font-size:1rem; color:var(--ink); background:var(--glass); border:0; border-top:3px solid var(--rule); border-radius:2px; padding:.45rem .9rem; cursor:pointer; }
+.admin button:disabled { opacity:.45; cursor:default; }
+.admin button:focus-visible, .admin input:focus-visible, .admin textarea:focus-visible { outline:3px solid var(--coral); outline-offset:2px; }
+.admin .tickbutton.on { background:var(--rule); color:var(--card); }
+.admin .flash { background:var(--sun); color:#132c4b; padding:.5rem .8rem; border-radius:2px; font-weight:700; }
+.admin-list { list-style:none; margin:0; padding:0; }
+.admin-list li { display:flex; flex-wrap:wrap; gap:.25rem 1rem; align-items:baseline; padding:.6rem 0; border-bottom:1px solid var(--line); }
+.admin-list .name { font-family:var(--display); font-weight:700; font-size:1.125rem; color:inherit; flex:1 1 12rem; }
+.ticks { display:flex; flex-wrap:wrap; gap:.3rem; }
+.tick { font-size:.875rem; padding:.1rem .45rem; border-radius:2px; border:1px solid var(--line); color:var(--muted); }
+.tick.on { background:var(--rule); border-color:var(--rule); color:var(--card); font-weight:700; }
+.missing { font-size:.875rem; color:var(--coral); font-weight:700; }
+.admin .media { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.8rem; }
+.admin .media li { display:flex; flex-wrap:wrap; gap:.6rem 1rem; align-items:end; }
+.admin .media img { width:9rem; height:auto; max-height:6rem; object-fit:contain; background:#fff; border-radius:2px; }
+.admin .moves { display:flex; gap:.4rem; }
+.admin .moves form { flex:none; }

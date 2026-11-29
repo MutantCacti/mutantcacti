@@ -1,6 +1,8 @@
-// mutantcacti.com. Routes: /, /resume, /<ref>, /sitemap.xml, /robots.txt. Files in public/ are served before this runs.
+// mutantcacti.com. Routes: /, /resume, /resume.pdf, /<ref>, /media/<key>, /admin, /sitemap.xml, /robots.txt.
+// Files in public/ are served before this runs.
 
 import { Hono } from 'hono'
+import { admin } from './admin/routes'
 import { build, type Site } from './model'
 import { Home } from './pages/Home'
 import { NotFound, RefPage } from './pages/RefPage'
@@ -11,7 +13,16 @@ import { github } from './stores/github'
 import { resumePdf } from './stores/pdf'
 import { resume } from './stores/resume'
 
-type Env = { DB: D1Database; BROWSER: Fetcher; GITHUB_TOKEN?: string; RESUME_DOC?: string }
+type Env = {
+  DB: D1Database
+  MEDIA: R2Bucket
+  BROWSER: Fetcher
+  GITHUB_TOKEN?: string
+  RESUME_DOC?: string
+  ACCESS_TEAM?: string
+  ACCESS_AUD?: string
+  ADMIN_DEV?: string
+}
 type Ctx = { env: Env; executionCtx: { waitUntil(p: Promise<unknown>): void } }
 
 const app = new Hono<{ Bindings: Env }>()
@@ -37,7 +48,20 @@ app.get('/resume.pdf', async (c) => {
   })
 })
 
-app.get('/robots.txt', (c) => c.text(`User-agent: *\nAllow: /\nSitemap: ${person.origin}/sitemap.xml\n`))
+app.route('/admin', admin)
+
+// Pictures uploaded in /admin, kept in R2.
+app.get('/media/:key{.+}', async (c) => {
+  const obj = await c.env.MEDIA.get(c.req.param('key'))
+  if (!obj) return c.notFound()
+  return c.body(obj.body, 200, {
+    'content-type': obj.httpMetadata?.contentType ?? 'application/octet-stream',
+    'cache-control': 'public, max-age=86400',
+    etag: obj.httpEtag,
+  })
+})
+
+app.get('/robots.txt', (c) => c.text(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${person.origin}/sitemap.xml\n`))
 
 app.get('/sitemap.xml', async (c) => {
   const s = await data(c)
