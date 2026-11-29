@@ -4,22 +4,18 @@
 import { raw } from 'hono/html'
 import type { Child } from 'hono/jsx'
 import { site } from '../site'
-import { resume } from '../stores/resume'
 
 type Props = {
   title: string
   description: string
   path: string
   home?: boolean // the wordmark is the page's h1 only on the home page
-  sheet?: boolean // include the résumé sheet; false on /resume itself
+  sheet?: string // the résumé, as HTML, shown full screen over the page; absent on /resume itself
   head?: Child
   children?: Child
 }
 
-const FONTS =
-  'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&family=DM+Mono:wght@400;500&family=Outfit:wght@300&display=swap'
-
-export const Layout = ({ title, description, path, home, sheet = true, head, children }: Props) => {
+export const Layout = ({ title, description, path, home, sheet, head, children }: Props) => {
   const url = site.origin + path
   return (
     <>
@@ -36,9 +32,7 @@ export const Layout = ({ title, description, path, home, sheet = true, head, chi
           <meta property="og:description" content={description} />
           <meta property="og:url" content={url} />
           <link rel="icon" type="image/png" href="/art/favicon.png" />
-          <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
-          <link rel="stylesheet" href={FONTS} />
+          <link rel="preload" href="/fonts/atkinson.woff2" as="font" type="font/woff2" crossorigin="" />
           <link rel="stylesheet" href="/site.css" />
           {head}
         </head>
@@ -67,7 +61,7 @@ export const Layout = ({ title, description, path, home, sheet = true, head, chi
                   Close
                 </button>
               </form>
-              <div class="sheet">{raw(resume)}</div>
+              <div class="sheet">{raw(sheet)}</div>
             </dialog>
           )}
           <script src="/site.js" defer></script>

@@ -4,6 +4,8 @@ version = "2.0"
 description = "Development commands for mutantcacti.com: install, start, test, deploy, and tools for filling the database"
 requires-python = ">=3.12"
 dependencies = [
+    "brotli>=1.2.1",
+    "fonttools>=4.69.1",
     "numpy>=2.0",
     "pillow>=11.0",
     "playwright>=1.50",

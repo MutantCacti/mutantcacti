@@ -59,12 +59,13 @@ const person = () =>
     sameAs: ['https://github.com/MutantCacti', 'https://www.linkedin.com/in/moreldierckxm/'],
   }).replace(/</g, '\\u003c')
 
-export const Home = ({ s }: { s: Site }) => (
+export const Home = ({ s, cv }: { s: Site; cv: string }) => (
   <Layout
     title="mutantcacti"
     description={site.description}
     path="/"
     home
+    sheet={cv}
     head={<script type="application/ld+json">{raw(person())}</script>}
   >
     <ul class="top" id="top" aria-label="Three projects">

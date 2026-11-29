@@ -6,6 +6,9 @@
   "main": "src/index.tsx",
   "compatibility_date": "2026-11-01",
   "assets": { "directory": "./public" },
+  // the résumé's Google Doc; its public export is read and cleaned on load (src/stores/resume.ts)
+  "vars": { "RESUME_DOC": "1e8cOt9UXZnNmj4_GXbxso5j6i0bwbrzC9m8USY-2_q0" },
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
   "d1_databases": [
     { "binding": "DB", "database_name": "mutantcacti", "database_id": "local", "migrations_dir": "migrations" }
   ],

@@ -8,19 +8,23 @@ import { ResumePage } from './pages/ResumePage'
 import { site as person } from './site'
 import { load } from './stores/db'
 import { github } from './stores/github'
+import { resume } from './stores/resume'
 
-type Env = { DB: D1Database; GITHUB_TOKEN?: string }
+type Env = { DB: D1Database; GITHUB_TOKEN?: string; RESUME_DOC?: string }
+type Ctx = { env: Env; executionCtx: { waitUntil(p: Promise<unknown>): void } }
 
 const app = new Hono<{ Bindings: Env }>()
 
-async function data(c: { env: Env; executionCtx: { waitUntil(p: Promise<unknown>): void } }): Promise<Site> {
+async function data(c: Ctx): Promise<Site> {
   const tables = await load(c.env.DB)
   return build(tables, await github(c.env, tables.refs, c.executionCtx))
 }
 
-app.get('/', async (c) => c.html(<Home s={await data(c)} />))
+const cv = (c: Ctx) => resume(c.env, c.executionCtx)
 
-app.get('/resume', (c) => c.html(<ResumePage />))
+app.get('/', async (c) => c.html(<Home s={await data(c)} cv={(await cv(c)).sheet} />))
+
+app.get('/resume', async (c) => c.html(<ResumePage html={(await cv(c)).page} />))
 
 app.get('/robots.txt', (c) => c.text(`User-agent: *\nAllow: /\nSitemap: ${person.origin}/sitemap.xml\n`))
 
@@ -36,7 +40,7 @@ app.get('/sitemap.xml', async (c) => {
 app.get('/:name', async (c) => {
   const s = await data(c)
   const r = s.refs.get(c.req.param('name'))
-  return r ? c.html(<RefPage s={s} r={r} />) : c.html(<NotFound />, 404)
+  return r ? c.html(<RefPage s={s} r={r} cv={(await cv(c)).sheet} />) : c.html(<NotFound />, 404)
 })
 
 app.notFound((c) => c.html(<NotFound />, 404))

@@ -1,15 +1,18 @@
 """mc-test: every check, or one group.
 
-    uv run mc-test            unit, types, pages, parity
-    uv run mc-test unit       the Python tools' unit tests
+    uv run mc-test            unit, types, privacy, pages, parity
+    uv run mc-test unit       the Python tools' unit tests and the résumé's (node --test tests/)
     uv run mc-test types      TypeScript typecheck
     uv run mc-test pages      serve the site locally and check every page on desktop and phone, light and dark
+    uv run mc-test privacy    no email or phone number in the built Worker or its résumé, including the live doc
     uv run mc-test parity     the same site against the prototype in prototype/index.html
 
 pages and parity run the Worker with its own local database (in .wrangler/test), loaded from seed.sql, and
-without a GitHub token, so they read the fixture and give the same answer every time.
+without a GitHub token or résumé doc, so they read the fixtures and give the same answer every time.
 """
 import contextlib
+import json
+import re
 import shutil
 import subprocess
 import sys
@@ -27,13 +30,65 @@ SCHEMES = ["light", "dark"]
 PRIVATE = ["nand-evolver", "gamejam"]       # private in the fixture; their GitHub links must never appear
 PIXEL_TOLERANCE = 0.01                       # parity: at most 1% of pixels may differ from the prototype
 
+# The same three patterns as src/stores/resume-parse.ts.
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+PHONE = re.compile(r"(?:\+|(?<![\d.,])0)(?:[\s().-]*\d){8,}|(?<!\d)(?:\d[\s.-]?){10,}")
+POSTCODE = re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b")
+# The one address the site shows on purpose: in the profile beside the emblem (src/site.ts). Never in the résumé.
+PROFILE_EMAIL = "mutantcacti@gmail.com"
+RESUME_DOC = "1e8cOt9UXZnNmj4_GXbxso5j6i0bwbrzC9m8USY-2_q0"
+
+
+def private_in(text, allow_profile=False):
+    """Every email address, phone number and postcode in text."""
+    found = PHONE.findall(text) + POSTCODE.findall(text)
+    found += [e for e in EMAIL.findall(text) if not (allow_profile and e == PROFILE_EMAIL)]
+    return found
+
 
 # ---------- groups ----------
 
 def unit():
     say("Unit tests")
     suite = unittest.defaultTestLoader.loadTestsFromName("scripts.test_scripts")
-    return unittest.TextTestRunner(verbosity=1).run(suite).wasSuccessful()
+    python = unittest.TextTestRunner(verbosity=1).run(suite).wasSuccessful()
+    node = run(["node", "--test", "tests/"], check=False).returncode == 0
+    return python and node
+
+
+def privacy():
+    """The Worker as it would be deployed, and the résumé as it is in Drive right now."""
+    say("Privacy")
+    c = Checks()
+    out = ROOT / ".wrangler" / "bundle"
+    if out.exists():
+        shutil.rmtree(out)
+    run(["npx", "--no-install", "wrangler", "deploy", "--dry-run", "--outdir", out], check=False, capture_output=True)
+    files = [p for p in out.rglob("*") if p.is_file() and p.suffix in (".js", ".mjs", ".map", ".txt", ".md", ".json")]
+    c.check(files, "the Worker builds")
+    for p in files:
+        hits = private_in(p.read_text(errors="ignore"), allow_profile=True)
+        c.check(not hits, f"no email or phone number in the built Worker ({p.name}): {hits[:3]}")
+    for p in (ROOT / "public").rglob("*"):
+        if p.is_file() and p.suffix in (".css", ".js", ".html", ".txt", ".json", ".svg"):
+            hits = private_in(p.read_text(errors="ignore"))
+            c.check(not hits, f"no email or phone number in public/{p.relative_to(ROOT / 'public')}: {hits[:3]}")
+    # The live doc does hold them; what the Worker makes of it must not.
+    try:
+        md = urllib.request.urlopen(f"https://docs.google.com/document/d/{RESUME_DOC}/export?format=md", timeout=20).read().decode()
+    except Exception as e:
+        print(f"  (skipped the live doc: {e})")
+        return c.done("Privacy")
+    script = ("import { render } from './src/stores/resume-parse.ts';"
+              "let s = ''; for await (const b of process.stdin) s += b;"
+              "process.stdout.write(JSON.stringify([render(s), render(s, { page: true })]))")
+    res = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, input=md, capture_output=True, text=True)
+    c.check(res.returncode == 0, f"the live doc renders: {res.stderr.strip()[-200:]}")
+    if res.returncode == 0:
+        for html in json.loads(res.stdout):
+            c.check(not private_in(html), f"no email or phone number in the live doc's résumé: {private_in(html)[:3]}")
+            c.check('<h3>EDUCATION</h3>' in html and 'class="job"' in html, "the live doc keeps its sections and entries")
+    return c.done("Privacy")
 
 
 def types():
@@ -48,7 +103,7 @@ def server():
         shutil.rmtree(TEST_STATE)
     load_local(TEST_STATE)
     cmd = ["npx", "--no-install", "wrangler", "dev", "--port", str(TEST_PORT), "--persist-to", str(TEST_STATE),
-           "--var", "GITHUB_TOKEN:"]
+           "--var", "GITHUB_TOKEN:", "--var", "RESUME_DOC:"]
     proc = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     try:
         for _ in range(120):
@@ -124,6 +179,12 @@ def pages():
                     where = f"{path} ({view}, {scheme})"
                     res = page.goto(BASE + path, wait_until="networkidle")
                     c.check(res and res.status == 200, f"{where} answers 200")
+                    html = page.content()
+                    c.check(not private_in(html, allow_profile=True), f"{where} has no phone number or other email: {private_in(html, True)[:3]}")
+                    sheet = page.locator(".sheet").first
+                    if sheet.count():
+                        words = sheet.inner_html()
+                        c.check(not private_in(words), f"{where} résumé has no email or phone number: {private_in(words)[:3]}")
                     c.check(page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0, f"{where} has no sideways scroll")
                     broken = page.evaluate("[...document.images].filter(i => i.complete && !i.naturalWidth).map(i => i.src)")
                     c.check(not broken, f"{where} images load {broken}")
@@ -193,7 +254,6 @@ def parity():
                 if scheme == "light":
                     for part in TEXT_PARTS:
                         c.check(text(ours, part) == text(theirs, part), f"home {part} text matches {where}")
-                    c.check(text(ours, "#cv .sheet") == text(theirs, "#cv .sheet"), f"résumé text matches {where}")
                 share = differ(ours.screenshot(full_page=True), theirs.screenshot(full_page=True))
                 print(f"  home {where}: {share:.2%} of pixels differ")
                 c.check(share <= PIXEL_TOLERANCE, f"home looks the same {where}: {share:.2%} of pixels differ")
@@ -207,7 +267,7 @@ def parity():
     return c.done("Parity")
 
 
-GROUPS = {"unit": unit, "types": types, "pages": pages, "parity": parity}
+GROUPS = {"unit": unit, "types": types, "privacy": privacy, "pages": pages, "parity": parity}
 
 
 def all_tests():

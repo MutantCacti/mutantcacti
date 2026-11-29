@@ -1,3 +1,8 @@
+/* Fonts, served from this site (mc-art cuts them to the characters used). All three are under the SIL Open Font License. */
+@font-face { font-family:"Atkinson Hyperlegible Next"; src:url(/fonts/atkinson.woff2) format("woff2"); font-weight:400 700; font-display:swap; }
+@font-face { font-family:"DM Mono"; src:url(/fonts/dm-mono.woff2) format("woff2"); font-weight:400; font-display:swap; }
+@font-face { font-family:"Outfit"; src:url(/fonts/outfit.woff2) format("woff2"); font-weight:300; font-display:swap; }
+
 /* Layout: the page is a sky. Blue above, a warm horizon below, a sun by day and stars by night.
    Three projects first, then the ordered list, then the person, then everything else, small.
    Drawn by the Worker from the database and GitHub; see src/. */

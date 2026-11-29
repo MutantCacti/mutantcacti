@@ -1,5 +1,5 @@
-"""Builds the site's pictures into public/: the emblem and its eyes, the night's stars, the favicon,
-the St Andrews VCS picture and the screenshots. Sources are in assets/. Idempotent: it does nothing when
+"""Builds the site's pictures and fonts into public/: the emblem and its eyes, the night's stars, the favicon,
+the St Andrews VCS picture, the screenshots, and the three fonts cut down to the characters a page can use. Sources are in assets/. Idempotent: it does nothing when
 neither the sources nor this file changed since the last build. Run on its own: uv run mc-art."""
 import hashlib
 import io
@@ -89,6 +89,42 @@ def pictures():
         save(im, f"shots/{p.stem}.webp", quality=80)
 
 
+# Latin, Latin-1 (é, £, µ, °), and the punctuation the text uses (– — ‘ ’ “ ” • … € ™ →).
+CHARACTERS = "U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2010-2027,U+2030-203A,U+20AC,U+2122,U+2190-2193,U+2212"
+FONTS = [   # source in assets/fonts, published name, the weights pages use
+    ("AtkinsonHyperlegibleNext-VariableFont_wght.ttf", "atkinson.woff2", (400, 700)),
+    ("DMMono-Regular.ttf", "dm-mono.woff2", None),
+    ("Outfit-VariableFont_wght.ttf", "outfit.woff2", (300, 300)),
+]
+
+
+def fonts():
+    """Each font cut to CHARACTERS, a variable font narrowed to the weights used, saved as woff2."""
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib import instancer
+    out = OUT / "fonts"
+    out.mkdir(parents=True, exist_ok=True)
+    for src, name, weights in FONTS:
+        font = TTFont(SRC / "fonts" / src)
+        if weights:
+            lo, hi = weights
+            font = instancer.instantiateVariableFont(font, {"wght": lo if lo == hi else (lo, hi)})
+            buf = io.BytesIO()     # reload the instance, so the subsetter reads finished tables
+            font.save(buf)
+            buf.seek(0)
+            font = TTFont(buf)
+        opts = subset.Options()
+        opts.flavor = "woff2"
+        opts.layout_features = ["*"]
+        opts.name_IDs = ["*"]           # keeps the licence and copyright notices inside the file
+        sub = subset.Subsetter(opts)
+        sub.populate(unicodes=subset.parse_unicodes(CHARACTERS))
+        sub.subset(font)
+        font.flavor = "woff2"
+        font.save(out / name)
+
+
 def build(force=False):
     want = fingerprint()
     if not force and STAMP.exists() and STAMP.read_text() == want:
@@ -97,6 +133,7 @@ def build(force=False):
     emblem()
     stars()
     pictures()
+    fonts()
     STAMP.write_text(want)
 
 

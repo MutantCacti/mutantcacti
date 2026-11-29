@@ -24,11 +24,12 @@ const Gallery = ({ r }: { r: Ref }) => (
   </div>
 )
 
-export const RefPage = ({ s, r }: { s: Site; r: Ref }) => (
+export const RefPage = ({ s, r, cv }: { s: Site; r: Ref; cv: string }) => (
   <Layout
     title={`${r.title} · mutantcacti`}
     description={note(r) || `${r.title}, a project by ${site.name}.`}
     path={'/' + encodeURIComponent(r.name)}
+    sheet={cv}
   >
     <article id="ref" class="ref">
       {r.up && (
