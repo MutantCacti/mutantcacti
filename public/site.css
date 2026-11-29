@@ -157,3 +157,24 @@ dialog.cv { width:100vw; height:100dvh; max-width:none; max-height:none; margin:
 .cv-page .sheet { padding-top:clamp(1.25rem, 4vw, 2.5rem); }
 .gallery .video { display:block; width:100%; aspect-ratio:16 / 9; border:0; border-radius:2px; }
 
+
+/* Download PDF: above the résumé's name, large enough to find at a glance */
+.cv .get { margin:0 0 1rem; }
+.cv .download { display:inline-block; font-family:var(--body); font-weight:700; font-size:1rem; line-height:1.2; color:var(--ink);
+  background:var(--glass); border-top:3px solid var(--rule); border-radius:2px; padding:.55rem 1rem; text-decoration:none; }
+.cv .download:hover { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px; }
+.cv .download:focus-visible { outline:3px solid var(--coral); outline-offset:3px; }
+
+/* the printed résumé (/resume.pdf, and printing /resume): white paper, dark ink, no sky, no buttons */
+@media print {
+  html, body { background:#fff !important; }
+  body::before, nav, .cv .get, dialog .shut { display:none !important; }
+  body { padding:0; color:#132c4b; }
+  .cv-page { border:0; background:#fff; }
+  .cv-page .sheet { padding:0; max-width:none; }
+}
+body.print { background:#fff; padding:0; margin:0; }
+body.print::before { display:none; }
+body.print .cv-page { border:0; background:#fff; }
+body.print .cv-page .sheet { padding:0; max-width:none; }
+body.print .cv .get { display:none; }

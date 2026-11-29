@@ -66,8 +66,24 @@ def privacy():
     files = [p for p in out.rglob("*") if p.is_file() and p.suffix in (".js", ".mjs", ".map", ".txt", ".md", ".json")]
     c.check(files, "the Worker builds")
     for p in files:
-        hits = private_in(p.read_text(errors="ignore"), allow_profile=True)
+        text = p.read_text(errors="ignore")
+        if p.suffix in (".js", ".mjs", ".map"):
+            # Libraries (Puppeteer) are full of version numbers that look like phone numbers, so phone numbers are
+            # looked for in our own code, read back out of the source map; email addresses in the whole bundle.
+            emails = [e for e in EMAIL.findall(text) if e != PROFILE_EMAIL]
+            c.check(not emails, f"no email address in the built Worker ({p.name}): {emails[:3]}")
+            continue
+        hits = private_in(text, allow_profile=True)
         c.check(not hits, f"no email or phone number in the built Worker ({p.name}): {hits[:3]}")
+    maps = [p for p in files if p.suffix == ".map"]
+    c.check(maps, "the built Worker has a source map")
+    for m in maps:
+        data = json.loads(m.read_text())
+        ours = [(src, body) for src, body in zip(data["sources"], data.get("sourcesContent") or []) if "node_modules" not in src]
+        c.check(ours, f"the source map holds our own files ({m.name})")
+        for src, body in ours:
+            hits = private_in(body or "", allow_profile=True)
+            c.check(not hits, f"no email or phone number in {src}: {hits[:3]}")
     for p in (ROOT / "public").rglob("*"):
         if p.is_file() and p.suffix in (".css", ".js", ".html", ".txt", ".json", ".svg"):
             hits = private_in(p.read_text(errors="ignore"))
@@ -204,6 +220,26 @@ def pages():
                 c.check(before and after and abs(before["x"] - after["x"]) < 1 and abs(before["y"] - after["y"]) < 1,
                         f"Close sits where Résumé was ({view}, {scheme})")
                 page.close()
+        # the résumé as a file: a PDF, offered as a download, and free of private details like the page
+        pdf = urllib.request.urlopen(BASE + "/resume.pdf", timeout=120)
+        body = pdf.read()
+        c.check(pdf.headers.get("content-type") == "application/pdf" and body[:5] == b"%PDF-", "/resume.pdf is a PDF")
+        c.check("attachment" in (pdf.headers.get("content-disposition") or ""), "/resume.pdf downloads as a file")
+        import io
+        from pypdf import PdfReader
+        words = "".join(page.extract_text() for page in PdfReader(io.BytesIO(body)).pages)
+        c.check(not private_in(words), f"/resume.pdf has no email or phone number: {private_in(words)[:3]}")
+        c.check("EDUCATION" in words and "Download PDF" not in words, "/resume.pdf holds the résumé and not the button")
+        page = b.new_page(viewport={"width": 400, "height": 860})
+        for path, where in [("/resume", "on /resume"), ("/", "in the sheet over the home page")]:
+            page.goto(BASE + path, wait_until="networkidle")
+            if path == "/":
+                page.click("nav .open")
+            link = page.locator(".cv .download").first
+            c.check(link.is_visible() and link.get_attribute("href") == "/resume.pdf", f"Download PDF is shown {where}")
+            box = link.bounding_box()
+            c.check(box and box["y"] < 300, f"Download PDF is near the top {where}")
+        page.close()
         res = urllib.request.Request(BASE + "/no-such-page")
         try:
             urllib.request.urlopen(res)

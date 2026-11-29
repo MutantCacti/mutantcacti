@@ -80,6 +80,8 @@ export function render(markdown: string, opts: { page?: boolean } = {}): string 
     const cls = !seenSection && line.includes('•') ? ' class="contact"' : /^Research interests/.test(line) ? ' class="lead"' : ''
     out.push(`<p${cls}>${inline(line)}</p>`)
   }
+  // A clear way to keep a copy, beside the name. It is not part of the printed PDF (hidden there by site.css).
+  out.unshift('<p class="get"><a class="download" href="/resume.pdf" download="Maxence-Morel-Dierckx-resume.pdf">Download PDF</a></p>')
   let html = out.join('\n')
   for (const [phrase, href] of LINKS) {
     const at = html.indexOf(escape(phrase))

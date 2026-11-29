@@ -8,9 +8,10 @@ import { ResumePage } from './pages/ResumePage'
 import { site as person } from './site'
 import { load } from './stores/db'
 import { github } from './stores/github'
+import { resumePdf } from './stores/pdf'
 import { resume } from './stores/resume'
 
-type Env = { DB: D1Database; GITHUB_TOKEN?: string; RESUME_DOC?: string }
+type Env = { DB: D1Database; BROWSER: Fetcher; GITHUB_TOKEN?: string; RESUME_DOC?: string }
 type Ctx = { env: Env; executionCtx: { waitUntil(p: Promise<unknown>): void } }
 
 const app = new Hono<{ Bindings: Env }>()
@@ -25,6 +26,16 @@ const cv = (c: Ctx) => resume(c.env, c.executionCtx)
 app.get('/', async (c) => c.html(<Home s={await data(c)} cv={(await cv(c)).sheet} />))
 
 app.get('/resume', async (c) => c.html(<ResumePage html={(await cv(c)).page} />))
+
+// The résumé as a file to keep: printed from the same cleaned text as /resume.
+app.get('/resume.pdf', async (c) => {
+  const html = (await cv(c)).page
+  const pdf = await resumePdf(c.env, new URL(c.req.url).origin, html, c.executionCtx)
+  return c.body(pdf, 200, {
+    'content-type': 'application/pdf',
+    'content-disposition': 'attachment; filename="Maxence-Morel-Dierckx-resume.pdf"',
+  })
+})
 
 app.get('/robots.txt', (c) => c.text(`User-agent: *\nAllow: /\nSitemap: ${person.origin}/sitemap.xml\n`))
 
