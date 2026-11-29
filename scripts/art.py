@@ -12,7 +12,7 @@ from .util import ROOT, say
 
 SRC = ROOT / "assets"
 OUT = ROOT / "public"
-STAMP = OUT / ".art"
+STAMP = ROOT / ".wrangler" / "art-stamp"   # outside public/, so it is never uploaded
 
 
 def fingerprint():
@@ -134,6 +134,7 @@ def build(force=False):
     stars()
     pictures()
     fonts()
+    STAMP.parent.mkdir(parents=True, exist_ok=True)
     STAMP.write_text(want)
 
 

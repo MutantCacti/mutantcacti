@@ -29,6 +29,5 @@ public/art/
 public/img/
 public/shots/
 public/fonts/
-public/.art
 .wrangler/
 *.egg-info/

@@ -32,7 +32,7 @@ def database_id():
     found = next((d["uuid"] for d in listed if d["name"] == DB), None)
     if not found:
         say(f"Creating the live database {DB}")
-        wrangler("d1", "create", DB)
+        wrangler("d1", "create", DB, env={**os.environ, "CI": "1"})   # no questions; this script writes the id itself
         listed = json.loads(wrangler("d1", "list", "--json", capture_output=True, text=True).stdout)
         found = next(d["uuid"] for d in listed if d["name"] == DB)
     CONFIG.write_text(text.replace('"database_id": "local"', f'"database_id": "{found}"'))
