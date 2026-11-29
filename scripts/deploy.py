@@ -14,7 +14,11 @@ CONFIG = ROOT / "wrangler.jsonc"
 
 
 def ask(question):
+    """Yes from --yes, or from typing y. With no terminal to type in and no --yes, the answer is no."""
+    if "--yes" in sys.argv:
+        return True
     if not sys.stdin.isatty():
+        print(f"{question} No terminal to answer in; run `uv run mc-deploy --yes` to deploy.")
         return False
     return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
 
