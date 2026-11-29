@@ -1,6 +1,6 @@
 """List every repository the site should know about, as refs.
 
-    python3 scripts/refs.py --user MutantCacti --org standrewsvcs --repo tamrachan/koolskools-website > data/refs.json
+    uv run mc-refs --user MutantCacti --org standrewsvcs --repo tamrachan/koolskools-website > data/refs.json
 
 Reads GitHub through the `gh` command line tool, so it sees private repositories you can see. Private ones
 come out with a name, is_private and a push date only (common.public_view). Newest push first.
@@ -10,7 +10,7 @@ import json
 import subprocess
 import sys
 
-from common import public_view
+from .common import public_view
 
 
 def gh(path):
@@ -38,7 +38,7 @@ def collect(users=(), orgs=(), repos=(), fetch=gh):
     return sorted(refs, key=lambda r: r["pushed_at"], reverse=True)
 
 
-if __name__ == "__main__":
+def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--user", action="append", default=[])
     p.add_argument("--org", action="append", default=[])
@@ -46,3 +46,7 @@ if __name__ == "__main__":
     a = p.parse_args()
     json.dump(collect(a.user, a.org, a.repo), sys.stdout, indent=2)
     print()
+
+
+if __name__ == "__main__":
+    main()

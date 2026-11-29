@@ -1,0 +1,84 @@
+{
+  "_about": "What GitHub said when the prototype was made (Nov 2026). Used only when no GITHUB_TOKEN is set, so local runs are repeatable.",
+  "bio": "it's good enough for me",
+  "refs": {
+    "nand-evolver": {
+      "private": true,
+      "pushed": "2026-11-24"
+    },
+    "rotateai-pipelines": {
+      "pushed": "2026-11-15",
+      "description": "Inference pipelines for on-tag whale orientation correction."
+    },
+    "rotateai-simulator": {
+      "pushed": "2026-09-03",
+      "description": "A simulator for RotateAI model inference on virtual microcontroller environments."
+    },
+    "standrewsvcs": {
+      "pushed": "2026-11-19",
+      "avatar": "/img/vcs.png"
+    },
+    "koolskools-website": {
+      "pushed": "2026-11-06"
+    },
+    "grav2d": {
+      "pushed": "2026-06-02"
+    },
+    "Caretaker": {
+      "pushed": "2024-04-04"
+    },
+    "freetime": {
+      "pushed": "2026-11-09",
+      "description": "A read-only view of my free time in the style of when2meet"
+    },
+    "icpc-2026": {
+      "pushed": "2026-10-27"
+    },
+    "seasons-game": {
+      "pushed": "2026-09-28"
+    },
+    "shelf": {
+      "pushed": "2026-09-07",
+      "description": "A website for sending things to yourself"
+    },
+    "mlql": {
+      "pushed": "2026-09-06",
+      "description": "Graph-based cellular automata in C with evolutionary rule learning."
+    },
+    "graph": {
+      "pushed": "2026-06-18",
+      "description": "A relational database serving a graph of functions connected by membership to shared spaces"
+    },
+    "graph-turing": {
+      "pushed": "2026-06-14",
+      "description": "A simple proof of Turing completeness for graph using XOR, IF and FOR"
+    },
+    "city": {
+      "pushed": "2026-06-02",
+      "description": "A controlled environment for observing LLM societies."
+    },
+    "cells": {
+      "pushed": "2026-06-02",
+      "description": "Unsupervised int64-valued transformers form a self-predicting autoencoder"
+    },
+    "varroa-mite-counter": {
+      "pushed": "2026-04-18"
+    },
+    "mutantcacti": {
+      "pushed": "2026-03-22"
+    },
+    "O": {
+      "pushed": "2025-12-19",
+      "description": "A minimal runtime for autonomous entities."
+    },
+    "edutracker": {
+      "pushed": "2023-02-28"
+    },
+    "design": {},
+    "gamejam": {
+      "private": true,
+      "pushed": "2026-10-25"
+    },
+    "mitespotter-api": {}
+  }
+}

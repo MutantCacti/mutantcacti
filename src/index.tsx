@@ -1,0 +1,44 @@
+// mutantcacti.com. Routes: /, /resume, /<ref>, /sitemap.xml, /robots.txt. Files in public/ are served before this runs.
+
+import { Hono } from 'hono'
+import { build, type Site } from './model'
+import { Home } from './pages/Home'
+import { NotFound, RefPage } from './pages/RefPage'
+import { ResumePage } from './pages/ResumePage'
+import { site as person } from './site'
+import { load } from './stores/db'
+import { github } from './stores/github'
+
+type Env = { DB: D1Database; GITHUB_TOKEN?: string }
+
+const app = new Hono<{ Bindings: Env }>()
+
+async function data(c: { env: Env; executionCtx: { waitUntil(p: Promise<unknown>): void } }): Promise<Site> {
+  const tables = await load(c.env.DB)
+  return build(tables, await github(c.env, tables.refs, c.executionCtx))
+}
+
+app.get('/', async (c) => c.html(<Home s={await data(c)} />))
+
+app.get('/resume', (c) => c.html(<ResumePage />))
+
+app.get('/robots.txt', (c) => c.text(`User-agent: *\nAllow: /\nSitemap: ${person.origin}/sitemap.xml\n`))
+
+app.get('/sitemap.xml', async (c) => {
+  const s = await data(c)
+  const paths = ['/', '/resume', ...[...s.refs.keys()].map((n) => '/' + encodeURIComponent(n))]
+  const urls = paths.map((p) => `  <url><loc>${person.origin}${p}</loc></url>`).join('\n')
+  return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`, 200, {
+    'content-type': 'application/xml; charset=utf-8',
+  })
+})
+
+app.get('/:name', async (c) => {
+  const s = await data(c)
+  const r = s.refs.get(c.req.param('name'))
+  return r ? c.html(<RefPage s={s} r={r} />) : c.html(<NotFound />, 404)
+})
+
+app.notFound((c) => c.html(<NotFound />, 404))
+
+export default app

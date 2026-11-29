@@ -1,6 +1,6 @@
 """Search local clones for screenshot candidates and README text, one entry per project.
 
-    python3 scripts/gather.py ~/code/* --out data/found.json [--sheet data/found.html]
+    uv run mc-gather ~/code/* --out data/found.json [--sheet data/found.html]
 
 For each directory that is a git checkout: the README's title and first paragraph, and every image that could
 be a screenshot, best first. --sheet also writes one HTML page of thumbnails to look through and pick from.
@@ -11,7 +11,7 @@ import html
 import pathlib
 import struct
 
-from common import IMAGE_TYPES, SKIP_DIRS, first_paragraph, write_json
+from .common import IMAGE_TYPES, SKIP_DIRS, first_paragraph, write_json
 
 MIN_BYTES, MAX_BYTES = 8_000, 8_000_000      # smaller is an icon, larger is probably a photo or raw data
 GOOD_WORDS = ("screenshot", "screen", "demo", "preview", "figure", "fig", "plot", "result", "docs", "readme")
@@ -81,7 +81,7 @@ def sheet(projects):
     return "\n".join(out) + "\n"
 
 
-if __name__ == "__main__":
+def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("dirs", nargs="+", type=pathlib.Path)
     ap.add_argument("--out", required=True)
@@ -92,3 +92,7 @@ if __name__ == "__main__":
     if a.sheet:
         pathlib.Path(a.sheet).write_text(sheet(found))
     print(f"{len(found)} projects, {sum(len(p['screenshots']) for p in found)} screenshot candidates")
+
+
+if __name__ == "__main__":
+    main()

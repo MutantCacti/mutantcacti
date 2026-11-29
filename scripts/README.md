@@ -1,21 +1,25 @@
 # scripts
 
-Command-line helpers for filling the site. Python 3, standard library only. Tests: `python3 -m unittest discover -s scripts`.
+The development commands for mutantcacti.com, as one Python package run with uv. `uv run mc-help` lists them.
 
-| Script | Does |
+| Command | Does |
 | --- | --- |
-| `refs.py` | Lists your repositories, an organisation's, and named ones owned by others, through `gh`. Private ones keep a name and push date only. |
-| `gather.py` | Searches local clones for screenshot candidates and README text. `--sheet` writes a page of thumbnails to pick from. |
-| `tickets.py` | Every ref with notes or screenshots missing, newest push first: the admin page's list. |
-| `seed.py` | SQL for `ref` and the home order in `ref_down`, matching `schema.sql`. |
+| `mc-install` | Node packages, pictures, a local database with migrations and `seed.sql` loaded |
+| `mc-start` | Reload `seed.sql`, then serve the site on http://localhost:8787 |
+| `mc-test` | `unit`, `types`, `pages` (every page, desktop and phone, light and dark) and `parity` (against `prototype/index.html`) |
+| `mc-deploy` | Test, then load migrations and `seed.sql` into the live database and deploy the Worker |
+| `mc-art` | Rebuild the pictures in `public/` from `assets/`; the other commands run it and it skips work when nothing changed |
+| `mc-refs` | List repositories from GitHub as refs, through `gh`; private ones keep a name and push date only |
+| `mc-gather` | Search local clones for screenshot candidates and README text; `--sheet` writes a page of thumbnails |
+| `mc-tickets` | Every ref with notes or screenshots missing, newest push first |
+| `mc-seed` | Write `seed.sql` from refs and content |
 
-A first pass, from the repository root:
+Filling the database from GitHub, from the repository root:
 
     mkdir -p data
-    python3 scripts/refs.py --user MutantCacti --org standrewsvcs --repo tamrachan/koolskools-website > data/refs.json
-    python3 scripts/gather.py ~/code/* --out data/found.json --sheet data/found.html
-    echo '{}' > data/content.json
-    python3 scripts/tickets.py data/refs.json data/content.json --found data/found.json
-    python3 scripts/seed.py data/refs.json data/content.json --order nand-evolver rotateai-pipelines > data/seed.sql
+    uv run mc-refs --user MutantCacti --org standrewsvcs --repo tamrachan/koolskools-website > data/refs.json
+    uv run mc-gather ~/code/* --out data/found.json --sheet data/found.html
+    uv run mc-tickets data/refs.json data/content.json --found data/found.json
+    uv run mc-seed data/refs.json data/content.json --order nand-evolver rotateai-pipelines > seed.sql
 
-`data/` holds paths on your machine and the names of private repositories. Keep it out of git.
+`data/` holds paths on your machine and the names of private repositories. It is kept out of git.

@@ -1,0 +1,94 @@
+// The landing page: three cards, then the ordered list beside me, then everything else, newest first.
+
+import { raw } from 'hono/html'
+import { Layout } from '../components/Layout'
+import { Row, Small, TopCard } from '../components/parts'
+import type { Site } from '../model'
+import { site } from '../site'
+
+const Me = ({ bio }: { bio: string }) => {
+  const fields: [string, string, string?][] = [
+    ['Bio', bio, 'bio'],
+    ['Age', site.age],
+    ['Email', site.email, 'sel'],
+    ['Research interests', site.interests],
+  ]
+  return (
+    <section class="me" aria-label="About">
+      <a class="crest" id="about" href={site.about} aria-label="About me">
+        <div class="emblem"></div>
+        <div class="eyes"></div>
+      </a>
+      <dl id="me">
+        <dt>Name</dt>
+        <dd class="who">
+          <a href={site.about}>{site.name}</a>
+        </dd>
+        {fields
+          .filter(([, value]) => value)
+          .map(([label, value, cls]) => (
+            <>
+              <dt>{label}</dt>
+              <dd class={cls}>{value}</dd>
+            </>
+          ))}
+        {site.links.length > 0 && (
+          <>
+            <dt>Links</dt>
+            <dd class="links">
+              {site.links.map(([text, url]) => (
+                <a href={url}>{text}</a>
+              ))}
+            </dd>
+          </>
+        )}
+      </dl>
+    </section>
+  )
+}
+
+// Tells search engines who the site is about.
+const person = () =>
+  JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: site.name,
+    url: site.origin,
+    email: 'mailto:' + site.email,
+    affiliation: { '@type': 'CollegeOrUniversity', name: 'University of St Andrews' },
+    sameAs: ['https://github.com/MutantCacti', 'https://www.linkedin.com/in/moreldierckxm/'],
+  }).replace(/</g, '\\u003c')
+
+export const Home = ({ s }: { s: Site }) => (
+  <Layout
+    title="mutantcacti"
+    description={site.description}
+    path="/"
+    home
+    head={<script type="application/ld+json">{raw(person())}</script>}
+  >
+    <ul class="top" id="top" aria-label="Three projects">
+      {s.top.map((r) => (
+        <TopCard r={r} />
+      ))}
+    </ul>
+    <div class="mid">
+      <ul class="list" id="list" aria-label="More projects">
+        {s.list.map((r) => (
+          <Row r={r} />
+        ))}
+      </ul>
+      <Me bio={s.bio} />
+    </div>
+    <section aria-labelledby="h-rest">
+      <h2 class="label" id="h-rest">
+        My projects
+      </h2>
+      <ul class="rest" id="rest">
+        {s.rest.map((r) => (
+          <Small r={r} />
+        ))}
+      </ul>
+    </section>
+  </Layout>
+)

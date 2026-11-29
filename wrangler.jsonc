@@ -1,0 +1,14 @@
+// mutantcacti.com: one Worker, server-side rendered with Hono, one D1 database.
+// Local: `uv run mc-start`. Deploy: `uv run mc-deploy` (it creates the database and writes its id here).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mutantcacti",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "mutantcacti", "database_id": "local", "migrations_dir": "migrations" }
+  ],
+  // GITHUB_TOKEN is a secret (`wrangler secret put GITHUB_TOKEN`). Without it the site reads src/stores/github-fixture.json.
+  "observability": { "enabled": true }
+}

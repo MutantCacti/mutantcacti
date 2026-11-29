@@ -1,4 +1,4 @@
-"""python3 -m unittest discover -s scripts"""
+"""uv run mc-test unit (or: uv run python -m unittest scripts.test_scripts)"""
 import json
 import pathlib
 import sqlite3
@@ -7,13 +7,10 @@ import tempfile
 import unittest
 import zlib
 
-import common
-import gather
-import refs
-import seed
-import tickets
+from scripts import common, gather, refs, seed, tickets
 
 HERE = pathlib.Path(__file__).parent
+MIGRATION = HERE.parent / "migrations" / "0001_init.sql"
 PUBLIC = {"name": "shelf", "full_name": "MutantCacti/shelf", "owner": {"login": "MutantCacti"}, "private": False,
           "pushed_at": "2026-09-07T10:00:00Z", "html_url": "https://github.com/MutantCacti/shelf",
           "description": "A website for sending things to yourself"}
@@ -120,7 +117,7 @@ class Seed(unittest.TestCase):
 
     def load(self, order):
         db = sqlite3.connect(":memory:")
-        db.executescript((HERE / "schema.sql").read_text())
+        db.executescript(MIGRATION.read_text())
         db.executescript(seed.seed(self.refs, {"shelf": {"notes": "it's mine", "screenshots": ["a.png"]}}, order))
         return db
 
@@ -129,7 +126,18 @@ class Seed(unittest.TestCase):
         self.assertEqual(db.execute("SELECT count(*) FROM ref").fetchone()[0], 3)
         self.assertEqual(db.execute("SELECT notes, screenshots FROM ref WHERE name='shelf'").fetchone(),
                          ("it's mine", '["a.png"]'))
-        self.assertEqual(db.execute("SELECT github_url FROM ref WHERE name='nand-evolver'").fetchone(), (None,))
+        # a private ref keeps its address so the Worker can ask GitHub for its push date; pages never show it
+        self.assertEqual(db.execute("SELECT github_url, is_private FROM ref WHERE name='nand-evolver'").fetchone(),
+                         ("https://github.com/MutantCacti/nand-evolver", 1))
+
+    def test_titles_and_parents_come_from_content(self):
+        db = sqlite3.connect(":memory:")
+        db.executescript(MIGRATION.read_text())
+        db.executescript(seed.seed(self.refs, {"nand-evolver": {"title": "NAND Evolver", "down": ["shelf"]}}, []))
+        self.assertEqual(db.execute("SELECT title FROM ref WHERE name='nand-evolver'").fetchone(), ("NAND Evolver",))
+        up = db.execute("SELECT p.name FROM ref_up u JOIN ref c ON c.id = u.ref_id JOIN ref p ON p.id = u.up_id "
+                        "WHERE c.name = 'shelf'").fetchall()
+        self.assertEqual(up, [("nand-evolver",)])
 
     def test_home_order_is_ref_down(self):
         db = self.load(["shelf", "nand-evolver"])

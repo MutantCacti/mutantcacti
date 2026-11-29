@@ -1,6 +1,6 @@
 """The admin page's list, from the command line: every ref with something missing, newest push first.
 
-    python3 scripts/tickets.py data/refs.json data/content.json [--found data/found.json]
+    uv run mc-tickets data/refs.json data/content.json [--found data/found.json]
 
 content.json maps a ref's name to what you have written for it: {"shelf": {"notes": "...", "screenshots": [...]}}.
 With --found, each ticket also carries what gather.py turned up, as suggestions to accept or ignore.
@@ -9,7 +9,7 @@ import argparse
 import json
 import sys
 
-from common import FIELDS, read_json
+from .common import FIELDS, read_json
 
 
 def tickets(refs, content, found=()):
@@ -30,7 +30,7 @@ def tickets(refs, content, found=()):
     return out
 
 
-if __name__ == "__main__":
+def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("refs")
     ap.add_argument("content")
@@ -39,3 +39,7 @@ if __name__ == "__main__":
     result = tickets(read_json(a.refs, []), read_json(a.content, {}), read_json(a.found, []) if a.found else ())
     json.dump(result, sys.stdout, indent=2, ensure_ascii=False)
     print(f"\n{len(result)} tickets", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
