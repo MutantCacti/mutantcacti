@@ -1,5 +1,5 @@
 """Builds index.html from template.html: cuts the emblem and eye masks from img/avatar.png,
-embeds the St Andrews VCS picture, and draws the grain and star tiles. Run: python3 build.py"""
+embeds the St Andrews VCS picture and the screenshots, and draws the star tile. Run: python3 build.py"""
 import base64, io, random
 from PIL import Image, ImageFilter
 import numpy as np
@@ -25,10 +25,7 @@ def rgba(al):
 s=s.replace('__MASK__',uri(rgba(alpha))).replace('__EYES__',uri(rgba(eyea)))
 v=Image.open('img/vcs-pfp.png').convert('RGB').resize((84,84),Image.LANCZOS)
 s=s.replace('__VCS__',uri(v))
-rng=np.random.default_rng(3)
-g=np.zeros((128,128,4),'uint8'); n=rng.random((128,128)); w=rng.random((128,128))<.5
-g[...,:3]=np.where(w,255,10)[...,None]; g[...,3]=(n*np.where(w,7,4.5)).astype('uint8')
-s=s.replace('__GRAIN__',uri(Image.fromarray(g)))
+rng=np.random.default_rng(3); rng.random((128,128)); rng.random((128,128))
 W,H=400,240; t=np.zeros((H,W,4),'uint8')
 def px(x,y,al,c=(225,242,249)):
     if 0<=x<W and 0<=y<H and al>t[y,x,3]: t[y,x]=(*c,al)
@@ -39,6 +36,12 @@ for x,y in [(52,18),(301,40),(188,9),(356,96)]:      # four sparkles, the same p
     px(x,y,235,(255,255,255))
     for dx,dy in [(1,0),(-1,0),(0,1),(0,-1)]: px(x+dx,y+dy,110)
 s=s.replace('__STARS__',uri(Image.fromarray(t)))
+import re, os
+def shot(m):
+    n=m.group(1); f=next(p for p in ('img/%s.webp'%n,'img/%s.png'%n) if os.path.exists(p))
+    im=Image.open(f).convert('RGB'); im.thumbnail((1100,1100),Image.LANCZOS)
+    o=io.BytesIO(); im.save(o,'WEBP',quality=80); return 'data:image/webp;base64,'+base64.b64encode(o.getvalue()).decode()
+s=re.sub(r'__IMG_([a-z-]+)__',shot,s)
 assert '__' not in s.replace('__proto__','')
 open('index.html','w').write('<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'+s)
 print(len(s))

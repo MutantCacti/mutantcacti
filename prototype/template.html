@@ -24,10 +24,9 @@
   --glow:rgba(65,226,244,.16); --cloud:rgba(255,255,255,0); --stars:url(__STARS__); --glass:rgba(36,38,65,.45); --rule:#4d5182; color-scheme: dark }
 
 html { background:var(--sky); }
-/* the sky is pixel art: a faint grain tile and a sparse star tile, drawn with nearest-neighbour sampling.
-   One grain cell is 4 of the device's own pixels: the script sets --cell to 4px divided by the device pixel ratio */
+/* the night sky has a sparse star tile, drawn with nearest-neighbour sampling */
 body::before { content:""; position:absolute; inset:0; pointer-events:none; image-rendering:pixelated;
-  background:var(--stars) top center / 1200px 720px repeat-x, url(__GRAIN__) 0 0 / calc(128 * var(--cell, 4px)) calc(128 * var(--cell, 4px)); }
+  background:var(--stars) top center / 1200px 720px repeat-x; }
 body { color:var(--ink); font-family:var(--body); font-size:1.0625rem; line-height:1.5; min-height:100%; position:relative;
   background:
     radial-gradient(circle at 88% 5.5rem, var(--glow) 0, transparent 8rem),
@@ -42,6 +41,7 @@ a { color:var(--link); text-decoration-thickness:1px; text-underline-offset:2px;
 a:focus-visible { outline:3px solid var(--coral); outline-offset:3px; border-radius:3px; }
 
 nav { display:flex; flex-wrap:wrap; gap:.25rem 1.5rem; align-items:baseline; font-family:var(--mono); font-size:.875rem; }
+nav h1 a { color:inherit; text-decoration:none; }
 nav h1 { font-family:var(--word); font-weight:300; font-size:1.75rem; line-height:1; letter-spacing:.01em; margin:0 auto 0 0; }
 
 .top { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:1rem; margin:0; padding:0; list-style:none; }
@@ -128,11 +128,38 @@ dialog.cv { width:100vw; height:100dvh; max-width:none; max-height:none; margin:
 :target { scroll-margin-top:1.5rem; animation:here 2.4s ease-out; }
 @keyframes here { from { background-color:var(--sun); } }
 @media (prefers-reduced-motion: reduce) { :target { animation:none; } }
+.shot { display:block; border-radius:2px; overflow:hidden; flex:none; }
+.shot:focus-visible { outline:3px solid var(--coral); outline-offset:2px; }
+.shot img { display:block; background:#fff; }
+.hero { margin:-1.25rem -1.25rem .5rem; }
+.hero .shot { width:100%; border-radius:0; }
+.hero img { width:100%; aspect-ratio:16 / 9; object-fit:cover; object-position:left top; }
+.shots { grid-column:1 / -1; display:flex; gap:.6rem; overflow-x:auto; padding:.35rem 0 .2rem; }
+.shots img { height:7.5rem; width:auto; }
+.rest .shots img { height:5rem; }
+.view[hidden], .ref[hidden] { display:none; }
+.view { display:flex; flex-direction:column; gap:3rem; }
+.ref { background:var(--glass); border-top:3px solid var(--rule); border-radius:2px; padding:clamp(1.25rem, 4vw, 2.5rem);
+  -webkit-backdrop-filter:blur(14px) saturate(1.25); backdrop-filter:blur(14px) saturate(1.25); display:flex; flex-direction:column; gap:.75rem; }
+.ref h2 { font-family:var(--display); font-weight:700; font-size:clamp(1.9rem, 5vw, 2.75rem); line-height:1.05; letter-spacing:-0.01em; margin:0; overflow-wrap:anywhere; }
+.ref p { margin:0; }
+.ref .crumb { font-family:var(--mono); font-size:.8125rem; color:var(--muted); }
+.ref .tagline { font-size:1.25rem; color:var(--muted); max-width:44rem; }
+.ref .notes { max-width:44rem; }
+.gallery { display:flex; flex-direction:column; gap:1rem; margin-block:.75rem; }
+.gallery img { display:block; max-width:100%; height:auto; background:#fff; border-radius:2px; }
+.ref .kids { padding-left:0; }
+.recs { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:1rem; align-items:end; margin-top:1.5rem; padding-top:1rem; border-top:1px solid var(--line); }
+.rec { display:flex; flex-direction:column; gap:.4rem; color:inherit; text-decoration:none; min-width:0; }
+.rec img { width:100%; aspect-ratio:16 / 10; object-fit:cover; object-position:left top; background:#fff; border-radius:2px; }
+.rec .name { font-family:var(--display); font-weight:500; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px; overflow-wrap:anywhere; }
+@media (max-width: 46rem) { .recs { grid-template-columns:repeat(2, minmax(0,1fr)); } }
 </style>
 
 <div class="page">
-  <nav aria-label="Site" id="nav"><h1>mutantcacti</h1></nav>
+  <nav aria-label="Site" id="nav"><h1><a href="#/">mutantcacti</a></h1></nav>
 
+  <div id="home" class="view">
   <ul class="top" id="top" aria-label="Three projects"></ul>
 
   <div class="mid">
@@ -147,6 +174,9 @@ dialog.cv { width:100vw; height:100dvh; max-width:none; max-height:none; margin:
     <h2 class="label" id="h-rest">My projects</h2>
     <ul class="rest" id="rest"></ul>
   </section>
+  </div>
+
+  <article id="ref" class="ref" hidden></article>
 </div>
 
 <dialog class="cv" id="cv" aria-labelledby="cv-name">
@@ -165,24 +195,24 @@ dialog.cv { width:100vw; height:100dvh; max-width:none; max-height:none; margin:
 
     <h3>RESEARCH</h3>
     <div class="job"><b>Research Intern, Scottish Oceans Institute (StARIS Prize)</b><span>FEBRUARY 2026 - PRESENT</span></div>
-    <p>Designed <a href="#p-rotateai-pipelines">a model-free orientation pipeline</a> that cut estimated power on STM32U microcontrollers ~1,500 times (269 to 0.18 µW) and halved mean orientation error (11.8° to 5.1°) versus previous best transformer model. Built <a href="#p-rotateai-simulator">Python whale tag simulator</a> to evaluate ML feasibility on low-power hardware for the Sea Mammal Research Unit. Compressed and optimised sensor inference cycle in C++ with LiteRT Micro.</p>
+    <p>Designed <a href="#/rotateai-pipelines">a model-free orientation pipeline</a> that cut estimated power on STM32U microcontrollers ~1,500 times (269 to 0.18 µW) and halved mean orientation error (11.8° to 5.1°) versus previous best transformer model. Built <a href="#/rotateai-simulator">Python whale tag simulator</a> to evaluate ML feasibility on low-power hardware for the Sea Mammal Research Unit. Compressed and optimised sensor inference cycle in C++ with LiteRT Micro.</p>
     <div class="job"><b>Senior Honours Project, University of St Andrews</b><span>SEPTEMBER 2026 – PRESENT</span></div>
-    <p>Write <a href="#p-nand-evolver">“Evolutionary Topology Search in Stateful Logic Gate Networks,”</a> supervised by Professor Christopher Jefferson. Design credit-assignment ML architecture for NAND graphs under selection, targeting resource-constrained hardware. Reliably solved XOR, multiplexer and timing tasks (100% on 10+ seeds), scaling to 6-bit parity and 11-bit MUX; targeting MNIST.</p>
+    <p>Write <a href="#/nand-evolver">“Evolutionary Topology Search in Stateful Logic Gate Networks,”</a> supervised by Professor Christopher Jefferson. Design credit-assignment ML architecture for NAND graphs under selection, targeting resource-constrained hardware. Reliably solved XOR, multiplexer and timing tasks (100% on 10+ seeds), scaling to 6-bit parity and 11-bit MUX; targeting MNIST.</p>
 
     <h3>EMPLOYMENT</h3>
     <div class="job"><b>Residential Assistant, IELLI</b><span>JUNE – AUGUST 2026</span></div>
-    <p>Mentored 22 students aged 16-18 at a University of St Andrews summer school. Developed <a href="#p-roll-call">a web app automating nightly roll call</a> for safety of students.</p>
+    <p>Mentored 22 students aged 16-18 at a University of St Andrews summer school. Developed <a href="#/roll-call">a web app automating nightly roll call</a> for safety of students.</p>
 
     <h3>VOLUNTEERING</h3>
     <div class="job"><b>Code Club Tutor, Canongate Primary School</b><span>OCTOBER 2025 – PRESENT</span></div>
     <p>One of two teaching 13 primary school pupils aged 10-11 once a week. Deliver coding exercises for children using MakeCode, micro:bit, and Scratch.</p>
 
     <h3>EXTRACURRICULAR</h3>
-    <div class="job"><b>Co-Founder &amp; President, <a href="#p-standrewsvcs">Volunteer Code Society</a></b><span>SEPTEMBER 2025 – PRESENT</span></div>
-    <p>Founded to lead student volunteers coding for our community. Manage two teams (total 40) making citizen-science projects. Project lead on <a href="#p-mitespotter-api">Mitespotter</a>, crowdsourcing a new dataset for training computer vision to automate parasite detection in apiculture. Technical lead on <a href="#p-koolskools-website">Koolskools</a>, designing a website and content strategy for a fairtrade clothing supplier.</p>
+    <div class="job"><b>Co-Founder &amp; President, <a href="#/standrewsvcs">Volunteer Code Society</a></b><span>SEPTEMBER 2025 – PRESENT</span></div>
+    <p>Founded to lead student volunteers coding for our community. Manage two teams (total 40) making citizen-science projects. Project lead on <a href="#/mitespotter-api">Mitespotter</a>, crowdsourcing a new dataset for training computer vision to automate parasite detection in apiculture. Technical lead on <a href="#/koolskools-website">Koolskools</a>, designing a website and content strategy for a fairtrade clothing supplier.</p>
     <div class="job"><b>Treasurer, St Andrews Baking Society</b><span>AUGUST 2025 – PRESENT</span></div>
     <p>Finance a society of 100+ members. Recovered £800 made inaccessible by previous Committee.</p>
-    <div class="job"><b>Organiser, <a href="#p-gamejam">St Andrews Game Jam</a></b><span>SEPTEMBER 2026</span></div>
+    <div class="job"><b>Organiser, <a href="#/gamejam">St Andrews Game Jam</a></b><span>SEPTEMBER 2026</span></div>
     <p>Solo-organised a weeklong game jam with 30 developers, 7 submissions, £170 sponsored prize pool.</p>
 
     <h3>SKILLS</h3>
@@ -193,9 +223,6 @@ dialog.cv { width:100vw; height:100dvh; max-width:none; max-height:none; margin:
 </dialog>
 
 <script>
-const cell = () => { document.documentElement.style.setProperty('--cell', (4 / (window.devicePixelRatio || 1)) + 'px');
-  matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener('change', cell, {once:true}); };
-cell();
 // Everything about the person and the site's own links lives here. An empty value draws nothing.
 const site = {
   name: 'Maxence Morel Dierckx',
@@ -209,20 +236,20 @@ const site = {
 // Seed: every repository, flat. desc and pushed are GitHub's; a private one carries neither on purpose.
 const repos = [
   {name:'nand-evolver',        priv:true},
-  {name:'rotateai-pipelines',  url:'https://github.com/MutantCacti/rotateai-pipelines', pushed:'2026-11-15', desc:'Inference pipelines for on-tag whale orientation correction.'},
+  {name:'rotateai-pipelines', shots:[{src:'__IMG_rotate__', alt:'Chart: orientation error against power for each pipeline'}],  url:'https://github.com/MutantCacti/rotateai-pipelines', pushed:'2026-11-15', desc:'Inference pipelines for on-tag whale orientation correction.'},
   {name:'rotateai-simulator',  url:'https://github.com/MutantCacti/rotateai-simulator', pushed:'2026-09-03', desc:'A simulator for RotateAI model inference on virtual microcontroller environments.'},
   {name:'compendium',          missing:true},
   {name:'standrewsvcs',        org:true, url:'https://github.com/standrewsvcs', pushed:'2026-11-19', title:'St Andrews VCS',
      down:[{name:'design', url:'https://github.com/standrewsvcs/design'}, {name:'gamejam', priv:true, pushed:'2026-10-25'}, {name:'mitespotter-api', url:'https://github.com/standrewsvcs/mitespotter-api'}]},
-  {name:'koolskools-website',  url:'https://github.com/tamrachan/koolskools-website', pushed:'2026-11-06', title:'Kool Skools'},
+  {name:'koolskools-website', shots:[{src:'__IMG_koolskools__', alt:'The Kool Skools logo'}],  url:'https://github.com/tamrachan/koolskools-website', pushed:'2026-11-06', title:'Kool Skools'},
   {name:'roll-call',           missing:true},
   {name:'grav2d',              url:'https://github.com/MutantCacti/grav2d', pushed:'2026-06-02'},
-  {name:'Caretaker',           url:'https://github.com/MutantCacti/Caretaker', pushed:'2024-04-04'},
+  {name:'Caretaker', shots:[{src:'__IMG_caretaker__', alt:'A scene from Caretaker'}],           url:'https://github.com/MutantCacti/Caretaker', pushed:'2024-04-04'},
   {name:'freetime',            url:'https://github.com/MutantCacti/freetime', pushed:'2026-11-09', desc:'A read-only view of my free time in the style of when2meet'},
   {name:'icpc-2026',           url:'https://github.com/MutantCacti/icpc-2026', pushed:'2026-10-27'},
   {name:'seasons-game',        url:'https://github.com/MutantCacti/seasons-game', pushed:'2026-09-28'},
-  {name:'shelf',               url:'https://github.com/MutantCacti/shelf', pushed:'2026-09-07', desc:'A website for sending things to yourself'},
-  {name:'mlql',                url:'https://github.com/MutantCacti/mlql', pushed:'2026-09-06', desc:'Graph-based cellular automata in C with evolutionary rule learning.'},
+  {name:'shelf', shots:[{src:'__IMG_shelf__', alt:'The shelf message bar with three items'}],               url:'https://github.com/MutantCacti/shelf', pushed:'2026-09-07', desc:'A website for sending things to yourself'},
+  {name:'mlql', shots:[{src:'__IMG_mlql__', alt:'A graph of cells beside plots of cell and edge counts'}],                url:'https://github.com/MutantCacti/mlql', pushed:'2026-09-06', desc:'Graph-based cellular automata in C with evolutionary rule learning.'},
   {name:'graph',               url:'https://github.com/MutantCacti/graph', pushed:'2026-06-18', desc:'A relational database serving a graph of functions connected by membership to shared spaces'},
   {name:'graph-turing',        url:'https://github.com/MutantCacti/graph-turing', pushed:'2026-06-14', desc:'A simple proof of Turing completeness for graph using XOR, IF and FOR'},
   {name:'city',                url:'https://github.com/MutantCacti/city', pushed:'2026-06-02', desc:'A controlled environment for observing LLM societies.'},
@@ -230,7 +257,7 @@ const repos = [
   {name:'varroa-mite-counter', url:'https://github.com/tamrachan/varroa-mite-counter', pushed:'2026-04-18'},
   {name:'mutantcacti',         url:'https://github.com/MutantCacti/mutantcacti', pushed:'2026-03-22'},
   {name:'O',                   url:'https://github.com/MutantCacti/O', pushed:'2025-12-19', desc:'A minimal runtime for autonomous entities.'},
-  {name:'edutracker',          url:'https://github.com/MutantCacti/edutracker', pushed:'2023-02-28'},
+  {name:'edutracker', shots:[{src:'__IMG_edutracker__', alt:'An Edutracker student page with a score chart'}],          url:'https://github.com/MutantCacti/edutracker', pushed:'2023-02-28'},
 ];
 // Home order: names. The first three are the top row, the rest are the list. Anything not named falls to the bottom.
 const order = ['nand-evolver', 'rotateai-pipelines', 'compendium', 'standrewsvcs', 'shelf', 'koolskools-website', 'roll-call', 'grav2d', 'Caretaker'];
@@ -241,8 +268,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const title = r => r.title || titles[r.name] || r.name;
 const when = r => r.pushed ? new Date(r.pushed + 'T00:00:00Z').toLocaleDateString('en-GB', {month:'short', year:'numeric', timeZone:'UTC'}) : '';
 function nameNode(r) {
-  if (r.url && !r.priv) { const a = el('a', null, title(r)); a.href = r.url; return a; }
-  return document.createTextNode(title(r));
+  const a = el('a', null, title(r)); a.href = '#/' + r.name; return a;   // every ref has its own page
 }
 const note = r => r.notes || (r.priv ? '' : r.desc) || '';   // a private item never shows GitHub's description
 function whenNode(r, tag) {
@@ -250,8 +276,17 @@ function whenNode(r, tag) {
   e.textContent = [r.priv && 'private', when(r)].filter(Boolean).join(' · ');
   return e;
 }
+// Screenshots belong to the site, so they show for private items too. A screenshot links to its ref's page.
+function shotsNode(r, cls, n) {
+  const d = el('div', cls);
+  for (const sh of r.shots.slice(0, n)) {
+    const b = el('a', 'shot'); b.href = '#/' + r.name;
+    const i = el('img'); i.src = sh.src; i.alt = sh.alt; i.loading = 'lazy'; b.append(i); d.append(b); }
+  return d;
+}
 function topCard(r) {
   const li = el('li'); li.id = 'p-' + r.name;
+  if (r.shots) li.append(shotsNode(r, 'hero', 1));
   const h = el('h2'); h.append(nameNode(r)); li.append(h);
   if (note(r)) li.append(el('p', 'note', note(r)));
   li.append(whenNode(r, 'p'));
@@ -264,6 +299,7 @@ function row(r) {
   n.append(nameNode(r)); li.append(n);
   li.append(el('span', 'note', note(r)));
   li.append(whenNode(r, 'span'));
+  if (r.shots) li.append(shotsNode(r, 'shots'));
   if (r.down && !r.priv) {
     const ul = el('ul', 'kids');
     for (const k of r.down) { const kli = el('li'); kli.id = 'p-' + k.name; const kn = el('span', 'name'); kn.append(nameNode(k)); kli.append(kn); kli.append(whenNode(k, 'span')); ul.append(kli); }
@@ -276,6 +312,7 @@ function small(r) {
   const n = el('span', 'name'); n.append(nameNode(r)); li.append(n);
   li.append(whenNode(r, 'span'));
   if (note(r)) li.append(el('span', 'note', note(r)));
+  if (r.shots) li.append(shotsNode(r, 'shots'));
   return li;
 }
 const links = site.links.filter(([, url]) => url).map(([text, url]) => { const a = el('a', null, text); a.href = url; return a; });
@@ -293,4 +330,37 @@ document.getElementById('top').append(...order.slice(0, 3).map(n => topCard(by[n
 document.getElementById('list').append(...order.slice(3).map(n => row(by[n])));
 const rest = repos.filter(r => !order.includes(r.name)).sort((a, b) => (b.pushed || '').localeCompare(a.pushed || ''));
 document.getElementById('rest').append(...rest.map(small));
+
+// One page per ref, at #/name. The GitHub link lives here, behind the page, and only for a public ref.
+const all = {};
+for (const r of repos) { all[r.name] = r; for (const k of r.down || []) all[k.name] = Object.assign(k, {up: r}); }
+function card(r) {
+  const a = el('a', 'rec'); a.href = '#/' + r.name;
+  if (r.shots) { const i = el('img'); i.src = r.shots[0].src; i.alt = ''; a.append(i); }
+  a.append(el('span', 'name', title(r)));
+  return a;
+}
+function refPage(r) {
+  const page = document.getElementById('ref'); page.replaceChildren();
+  if (r.up) { const p = el('p', 'crumb', 'in '); const a = el('a', null, title(r.up)); a.href = '#/' + r.up.name; p.append(a); page.append(p); }
+  page.append(el('h2', null, title(r)));
+  if (!r.priv && r.desc) page.append(el('p', 'tagline', r.desc));
+  const meta = whenNode(r, 'p');
+  if (r.url && !r.priv) { const a = el('a', null, 'GitHub'); a.href = r.url; if (meta.textContent) meta.append(' · '); meta.append(a); }
+  if (meta.textContent) page.append(meta);
+  if (r.shots) { const d = el('div', 'gallery'); for (const sh of r.shots) { const i = el('img'); i.src = sh.src; i.alt = sh.alt; d.append(i); } page.append(d); }
+  if (r.notes) page.append(el('p', 'notes', r.notes));
+  if (r.down && !r.priv) { const ul = el('ul', 'kids'); for (const k of r.down) { const li = el('li'); const n = el('span', 'name'); n.append(nameNode(k)); li.append(n, whenNode(k, 'span')); ul.append(li); } page.append(ul); }
+  // Recommendations: siblings first, then the home order, then the newest of everything else.
+  const pool = [...(r.up ? r.up.down : []), ...order.map(n => by[n]), ...rest].filter(x => x && x !== r && x !== r.up);
+  const recs = [...new Set(pool)].slice(0, 4);
+  const bar = el('nav', 'recs'); bar.setAttribute('aria-label', 'More projects'); bar.append(...recs.map(card)); page.append(bar);
+}
+function route() {
+  const name = decodeURIComponent(location.hash.replace(/^#\/?/, '')), r = all[name];
+  document.getElementById('home').hidden = !!r; document.getElementById('ref').hidden = !r;
+  if (r) refPage(r);
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', route); route();
 </script>
