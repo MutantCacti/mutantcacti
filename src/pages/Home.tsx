@@ -61,7 +61,7 @@ const person = () =>
 
 export const Home = ({ s, cv }: { s: Site; cv: string }) => (
   <Layout
-    title="MutantCacti"
+    title="mutantcacti"
     description={site.description}
     path="/"
     home
