@@ -163,8 +163,9 @@ admin.get('/:name', async (c) => {
         <h2>Title</h2>
         <form method="post" action={`${base}/title`}>
           <label>
-            Shown instead of the name <span class="when">({r.name})</span>
-            <input name="value" value={r.title ?? ''} />
+            <span class="hide">Title</span>
+            {/* empty means the page shows GitHub's name, which is why it is the placeholder */}
+            <input name="value" value={r.title ?? ''} placeholder={r.name} />
           </label>
           <button type="submit">Save title</button>
         </form>

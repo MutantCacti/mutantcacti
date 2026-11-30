@@ -47,7 +47,8 @@ nav .brand { font-family:var(--word); font-weight:600; font-size:2rem; line-heig
 
 .top { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:1rem; margin:0; padding:0; list-style:none; }
 /* each container is a sheet hanging from a rule: a solid line on top, a faint square-cornered pane below it */
-.top li, .list, .me, .rest { background:var(--glass); border:0; border-top:3px solid var(--rule); border-radius:2px;
+/* shapes swapped (Nov 30): body cards are 1px boxes, input fields hang from a thick top rule */
+.top li, .list, .me, .rest { background:var(--glass); border:1px solid var(--line); border-radius:2px;
   -webkit-backdrop-filter:blur(14px) saturate(1.25); backdrop-filter:blur(14px) saturate(1.25); }
 .top li { padding:1.25rem; display:flex; flex-direction:column; gap:.5rem; min-width:0; }
 .top h2 { font-family:var(--display); font-weight:700; font-size:clamp(1.35rem, 2.6vw, 1.75rem); line-height:1.1; letter-spacing:-0.01em; margin:0; text-wrap:balance; overflow-wrap:anywhere; }
@@ -138,7 +139,7 @@ dialog.cv { width:100vw; height:100dvh; max-width:none; max-height:none; margin:
 .shots { grid-column:1 / -1; display:flex; gap:.6rem; overflow-x:auto; padding:.35rem 0 .2rem; }
 .shots img { height:7.5rem; width:auto; }
 .rest .shots img { height:5rem; }
-.ref { background:var(--glass); border-top:3px solid var(--rule); border-radius:2px; padding:clamp(1.25rem, 4vw, 2.5rem);
+.ref { background:var(--glass); border:1px solid var(--line); border-radius:2px; padding:clamp(1.25rem, 4vw, 2.5rem);
   -webkit-backdrop-filter:blur(14px) saturate(1.25); backdrop-filter:blur(14px) saturate(1.25); display:flex; flex-direction:column; gap:.75rem; }
 .ref h1 { font-family:var(--display); font-weight:700; font-size:clamp(1.9rem, 5vw, 2.75rem); line-height:1.05; letter-spacing:-0.01em; margin:0; overflow-wrap:anywhere; }
 .ref p { margin:0; }
@@ -153,7 +154,7 @@ dialog.cv { width:100vw; height:100dvh; max-width:none; max-height:none; margin:
 .rec img { width:100%; aspect-ratio:16 / 10; object-fit:cover; object-position:left top; background:#fff; border-radius:2px; }
 .rec .name { font-family:var(--display); font-weight:500; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px; overflow-wrap:anywhere; }
 @media (max-width: 46rem) { .recs { grid-template-columns:repeat(2, minmax(0,1fr)); } }
-.cv-page { background:var(--card); border-top:3px solid var(--rule); border-radius:2px; }
+.cv-page { background:var(--card); border:1px solid var(--line); border-radius:2px; }
 .cv-page .sheet { padding-top:clamp(1.25rem, 4vw, 2.5rem); }
 .gallery .video { display:block; width:100%; aspect-ratio:16 / 9; border:0; border-radius:2px; }
 
@@ -184,7 +185,7 @@ body.print .cv .get { display:none; }
 .admin .field { border-top:1px solid var(--line); padding-top:1rem; display:flex; flex-direction:column; gap:.6rem; }
 .admin form { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:end; margin:0; }
 .admin label { display:flex; flex-direction:column; gap:.25rem; flex:1 1 18rem; min-width:0; font-size:1rem; }
-.admin input, .admin textarea { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:2px; padding:.45rem .6rem; width:100%; box-sizing:border-box; }
+.admin input, .admin textarea { font:inherit; color:var(--ink); background:var(--card); border:0; border-top:3px solid var(--rule); border-radius:2px; padding:.45rem .6rem; width:100%; box-sizing:border-box; }
 .admin textarea { resize:vertical; }
 .admin button { font:inherit; font-weight:700; font-size:1rem; color:var(--ink); background:var(--glass); border:0; border-top:3px solid var(--rule); border-radius:2px; padding:.45rem .9rem; cursor:pointer; }
 .admin button:disabled { opacity:.45; cursor:default; }
@@ -205,3 +206,5 @@ body.print .cv .get { display:none; }
 .admin .media img { width:9rem; height:auto; max-height:6rem; object-fit:contain; background:#fff; border-radius:2px; }
 .admin .moves { display:flex; gap:.4rem; }
 .admin .moves form { flex:none; }
+
+.hide { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
