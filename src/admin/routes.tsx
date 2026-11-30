@@ -74,8 +74,6 @@ const Ticks = ({ row }: { row: Row }) => (
   </span>
 )
 
-const missing = (row: Row) => [!row.notes && 'no notes', !row.screenshots.length && 'no media'].filter(Boolean).join(', ')
-
 const AdminPage = ({ title, children }: { title: string; children?: unknown }) => (
   <Layout
     title={`${title} · admin · mutantcacti`}
@@ -113,7 +111,6 @@ admin.get('/', async (c) => {
               </a>
               <span class="when">{[ref?.private && 'Private', month(pushed(r))].filter(Boolean).join(' · ')}</span>
               <Ticks row={r} />
-              {missing(r) && <span class="missing">{missing(r)}</span>}
             </li>
           )
         })}
