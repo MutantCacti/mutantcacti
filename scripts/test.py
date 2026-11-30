@@ -291,7 +291,9 @@ def admin():
         names = ref_names()
         page.goto(BASE + "/admin", wait_until="networkidle")
         c.check(page.locator(".admin-list li").count() == len(names), f"/admin lists all {len(names)} refs")
-        c.check(page.locator(".tick.on").count() == 0, "every field of every ref starts unticked")
+        ticked_at_start = page.locator(".tick.on").count()
+        c.check(page.locator("li:has(a[href='/admin/shelf']) .tick.on").count() == 0, "shelf starts with nothing ticked")
+        c.check(page.locator(".tick").count() == 3 * len(names), "every ref shows its three ticks")
         c.check(post("/admin/shelf/notes", {"value": "x"}, origin="https://elsewhere.example") == 403, "a form posted from another site is refused")
 
         def flash():
@@ -322,7 +324,7 @@ def admin():
         page.goto(BASE + "/admin", wait_until="networkidle")
         row = page.locator("li:has(a[href='/admin/shelf'])")
         c.check(row.locator(".tick.on").inner_text().strip() == "✓ Notes", "the list shows the tick")
-        c.check(page.locator(".tick.on").count() == 1, "ticking one field ticks nothing else")
+        c.check(page.locator(".tick.on").count() == ticked_at_start + 1, "ticking one field ticks nothing else")
         page.goto(BASE + "/admin/shelf", wait_until="networkidle")
         save('form.tickform:has(input[value="notes"]) button')
         c.check("unticked" in flash() and page.locator('button.tickbutton.on').count() == 0, "and unticks")
