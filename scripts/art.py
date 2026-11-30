@@ -84,7 +84,7 @@ def stars():
 def pictures():
     save(Image.open(SRC / "vcs-pfp.png").convert("RGB").resize((84, 84), Image.LANCZOS), "img/vcs.png", optimize=True)
     # my photo for the profile column, square, at twice its largest display size; keeps transparency if the source has it
-    me = Image.open(next(p for p in (SRC / "me.png", SRC / "me.jpg") if p.exists()))
+    me = Image.open(SRC / "me.png")   # background cut out (rembg, birefnet-portrait), red-eye corrected
     me = me.convert("RGBA" if me.mode in ("RGBA", "LA", "P") else "RGB")
     side = min(me.size)
     me = me.crop(((me.width - side) // 2, (me.height - side) // 2, (me.width + side) // 2, (me.height + side) // 2))
