@@ -41,11 +41,23 @@ export const Layout = ({ title, description, path, home, sheet, head, children }
             <nav aria-label="Site" id="nav">
               {home ? (
                 <h1 class="brand">
-                  <a href="/">mutantcacti</a>
+                  <a href="/">
+                    <span class="crest" aria-hidden="true">
+                      <span class="emblem"></span>
+                      <span class="eyes"></span>
+                    </span>
+                    mutantcacti
+                  </a>
                 </h1>
               ) : (
                 <p class="brand">
-                  <a href="/">mutantcacti</a>
+                  <a href="/">
+                    <span class="crest" aria-hidden="true">
+                      <span class="emblem"></span>
+                      <span class="eyes"></span>
+                    </span>
+                    mutantcacti
+                  </a>
                 </p>
               )}
               <a class="open" href="/resume">

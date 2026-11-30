@@ -15,9 +15,8 @@ const Me = ({ bio }: { bio: string }) => {
   ]
   return (
     <section class="me" aria-label="About">
-      <a class="crest" id="about" href={site.about} aria-label="About me">
-        <div class="emblem"></div>
-        <div class="eyes"></div>
+      <a class="photo" id="about" href={site.about}>
+        <img src="/img/me.webp" alt={site.name} width="240" height="240" />
       </a>
       <dl id="me">
         <dt>Name</dt>

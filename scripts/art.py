@@ -83,6 +83,12 @@ def stars():
 
 def pictures():
     save(Image.open(SRC / "vcs-pfp.png").convert("RGB").resize((84, 84), Image.LANCZOS), "img/vcs.png", optimize=True)
+    # my photo for the profile column, square, at twice its largest display size; keeps transparency if the source has it
+    me = Image.open(next(p for p in (SRC / "me.png", SRC / "me.jpg") if p.exists()))
+    me = me.convert("RGBA" if me.mode in ("RGBA", "LA", "P") else "RGB")
+    side = min(me.size)
+    me = me.crop(((me.width - side) // 2, (me.height - side) // 2, (me.width + side) // 2, (me.height + side) // 2))
+    save(me.resize((240, 240), Image.LANCZOS), "img/me.webp", quality=85)
     for p in sorted((SRC / "shots").iterdir()):
         im = Image.open(p).convert("RGB")
         im.thumbnail((1100, 1100), Image.LANCZOS)
@@ -93,8 +99,7 @@ def pictures():
 CHARACTERS = "U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2010-2027,U+2030-203A,U+20AC,U+2122,U+2190-2193,U+2212"
 FONTS = [   # source in assets/fonts, published name, the weights (or axes) pages use
     ("AtkinsonHyperlegibleNext-VariableFont_wght.ttf", "atkinson.woff2", (400, 700)),
-    ("AtkinsonHyperlegibleMono-VariableFont_wght.ttf", "atkinson-mono.woff2", (400, 400)),
-    ("NotoSans-VariableFont_wdth_wght.ttf", "noto-sans.woff2", {"wght": 600, "wdth": 100}),   # the wordmark
+    ("NotoSans-VariableFont_wdth_wght.ttf", "noto-sans.woff2", {"wght": (400, 600), "wdth": 100}),   # wordmark, dates, figures
 ]
 
 
