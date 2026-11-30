@@ -190,7 +190,9 @@ body.print .cv .get { display:none; }
 .admin button:disabled { opacity:.45; cursor:default; }
 .admin button:focus-visible, .admin input:focus-visible, .admin textarea:focus-visible { outline:3px solid var(--coral); outline-offset:2px; }
 .admin .tickbutton.on { background:var(--rule); color:var(--card); }
-.admin .flash { background:var(--sun); color:#132c4b; padding:.5rem .8rem; border-radius:2px; font-weight:700; }
+.admin .flash { background:var(--sun); color:#132c4b; padding:.5rem .8rem; border-radius:2px; font-weight:700; margin:0; }
+.admin .flash[hidden] { display:none; }
+.admin .field { scroll-margin-top:1rem; }
 .admin-list { list-style:none; margin:0; padding:0; }
 .admin-list li { display:flex; flex-wrap:wrap; gap:.25rem 1rem; align-items:baseline; padding:.6rem 0; border-bottom:1px solid var(--line); }
 .admin-list .name { font-family:var(--display); font-weight:700; font-size:1.125rem; color:inherit; flex:1 1 12rem; }

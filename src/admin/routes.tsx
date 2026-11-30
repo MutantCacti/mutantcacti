@@ -52,8 +52,9 @@ async function everything(c: C) {
   return { rows: tables.refs.filter((r) => r.name !== 'home'), refs: s.refs }
 }
 
-const back = (c: C, name: string, note?: string) =>
-  c.redirect(`/admin/${encodeURIComponent(name)}${note ? '?note=' + encodeURIComponent(note) : ''}`, 303)
+// Back to the same section, with the note shown inside it, so the page does not jump to the top.
+const back = (c: C, name: string, field: Field, note?: string) =>
+  c.redirect(`/admin/${encodeURIComponent(name)}?at=${field}${note ? '&note=' + encodeURIComponent(note) : ''}#field-${field}`, 303)
 
 async function row(c: C): Promise<Row | null> {
   const name = c.req.param('name')
@@ -76,7 +77,17 @@ const Ticks = ({ row }: { row: Row }) => (
 const missing = (row: Row) => [!row.notes && 'no notes', !row.screenshots.length && 'no media'].filter(Boolean).join(', ')
 
 const AdminPage = ({ title, children }: { title: string; children?: unknown }) => (
-  <Layout title={`${title} · admin · mutantcacti`} description="Admin." path="/admin" head={<meta name="robots" content="noindex, nofollow" />}>
+  <Layout
+    title={`${title} · admin · mutantcacti`}
+    description="Admin."
+    path="/admin"
+    head={
+      <>
+        <meta name="robots" content="noindex, nofollow" />
+        <script src="/admin.js" defer></script>
+      </>
+    }
+  >
     <article class="ref admin">{children as never}</article>
   </Layout>
 )
@@ -130,6 +141,15 @@ admin.get('/:name', async (c) => {
   const ref = refs.get(r.name) as Ref
   const base = `/admin/${encodeURIComponent(r.name)}`
   const note = c.req.query('note')
+  const at = c.req.query('at')
+  const Flash = ({ field }: { field: Field }) =>
+    note && at === field ? (
+      <p class="flash" role="status">
+        {note}
+      </p>
+    ) : (
+      <p class="flash" role="status" hidden></p>
+    )
   return c.html(
     <AdminPage title={r.title || r.name}>
       <p class="crumb">
@@ -139,13 +159,7 @@ admin.get('/:name', async (c) => {
       <p class="when">
         {[ref.private && 'Private', month(ref.pushed), ref.description && `GitHub says: ${ref.description}`].filter(Boolean).join(' · ')}
       </p>
-      {note && (
-        <p class="flash" role="status">
-          {note}
-        </p>
-      )}
-
-      <section class="field">
+      <section class="field" id="field-title">
         <h2>Title</h2>
         <form method="post" action={`${base}/title`}>
           <label>
@@ -155,9 +169,10 @@ admin.get('/:name', async (c) => {
           <button type="submit">Save title</button>
         </form>
         <TickForm row={r} field="title" />
+        <Flash field="title" />
       </section>
 
-      <section class="field">
+      <section class="field" id="field-notes">
         <h2>Notes</h2>
         <form method="post" action={`${base}/notes`}>
           <label>
@@ -169,9 +184,10 @@ admin.get('/:name', async (c) => {
           <button type="submit">Save notes</button>
         </form>
         <TickForm row={r} field="notes" />
+        <Flash field="notes" />
       </section>
 
-      <section class="field">
+      <section class="field" id="field-screenshots">
         <h2>Media</h2>
         <ol class="media">
           {r.screenshots.map((m, i) => (
@@ -218,6 +234,7 @@ admin.get('/:name', async (c) => {
           <button type="submit">Add</button>
         </form>
         <TickForm row={r} field="screenshots" />
+        <Flash field="screenshots" />
       </section>
     </AdminPage>,
   )
@@ -230,9 +247,9 @@ admin.post('/:name/:field{title|notes}', async (c) => {
   if (!r) return c.text('No such ref.', 404)
   const field = c.req.param('field') as 'title' | 'notes'
   const value = String((await c.req.parseBody()).value ?? '').trim()
-  if (private_(value)) return back(c, r.name, REFUSED)
+  if (private_(value)) return back(c, r.name, field, REFUSED)
   await setText(c.env.DB, r.name, field, value || null)
-  return back(c, r.name, `${LABELS[field]} saved.`)
+  return back(c, r.name, field, `${LABELS[field]} saved.`)
 })
 
 admin.post('/:name/tick', async (c) => {
@@ -243,7 +260,7 @@ admin.post('/:name/tick', async (c) => {
   if (!FIELDS.includes(field)) return c.text('No such field.', 400)
   const ticked = body.ticked === '1'
   await setTick(c.env.DB, r.name, field, ticked)
-  return back(c, r.name, `${LABELS[field]} ${ticked ? 'ticked' : 'unticked'}.`)
+  return back(c, r.name, field, `${LABELS[field]} ${ticked ? 'ticked' : 'unticked'}.`)
 })
 
 /** A YouTube video id, from any of the usual link shapes. */
@@ -266,12 +283,12 @@ admin.post('/:name/media/add', async (c) => {
   const alt = String(body.alt ?? '').trim()
   const link = String(body.url ?? '').trim()
   const file = body.file
-  if (!alt) return back(c, r.name, 'Not added: every picture or video needs alt text.')
-  if (private_(alt) || private_(link)) return back(c, r.name, REFUSED)
+  if (!alt) return back(c, r.name, 'screenshots', 'Not added: every picture or video needs alt text.')
+  if (private_(alt) || private_(link)) return back(c, r.name, 'screenshots', REFUSED)
   let item: Media
   if (file instanceof File && file.size > 0) {
-    if (!IMAGE_TYPES.includes(file.type)) return back(c, r.name, 'Not added: that file is not a PNG, JPEG, WebP, GIF or AVIF picture.')
-    if (file.size > MAX_UPLOAD) return back(c, r.name, 'Not added: pictures can be up to 10 MB.')
+    if (!IMAGE_TYPES.includes(file.type)) return back(c, r.name, 'screenshots', 'Not added: that file is not a PNG, JPEG, WebP, GIF or AVIF picture.')
+    if (file.size > MAX_UPLOAD) return back(c, r.name, 'screenshots', 'Not added: pictures can be up to 10 MB.')
     // named by time in base 36 and a few random letters: no long run of digits, which would read as a phone number
     const stamp = Date.now().toString(36) + [...crypto.getRandomValues(new Uint8Array(4))].map((b) => String.fromCharCode(97 + (b % 26))).join('')
     const key = `${slug(r.name)}/${stamp}-${slug(file.name)}`
@@ -282,14 +299,14 @@ admin.post('/:name/media/add', async (c) => {
     try {
       url = new URL(link)
     } catch {
-      return back(c, r.name, 'Not added: that is not a link.')
+      return back(c, r.name, 'screenshots', 'Not added: that is not a link.')
     }
-    if (url.protocol !== 'https:') return back(c, r.name, 'Not added: links must start with https://.')
+    if (url.protocol !== 'https:') return back(c, r.name, 'screenshots', 'Not added: links must start with https://.')
     const id = youtube(url)
     item = id ? { youtube: id, alt } : { src: url.href, alt }
-  } else return back(c, r.name, 'Not added: choose a file or paste a link.')
+  } else return back(c, r.name, 'screenshots', 'Not added: choose a file or paste a link.')
   await setMedia(c.env.DB, r.name, [...r.screenshots, item])
-  return back(c, r.name, 'Added.')
+  return back(c, r.name, 'screenshots', 'Added.')
 })
 
 admin.post('/:name/media/:i{[0-9]+}/:op{alt|up|down|remove}', async (c) => {
@@ -298,20 +315,20 @@ admin.post('/:name/media/:i{[0-9]+}/:op{alt|up|down|remove}', async (c) => {
   const i = Number(c.req.param('i'))
   const op = c.req.param('op')
   const media = [...r.screenshots]
-  if (i >= media.length) return back(c, r.name, 'That item is gone; the page was out of date.')
+  if (i >= media.length) return back(c, r.name, 'screenshots', 'That item is gone; the page was out of date.')
   if (op === 'alt') {
     const alt = String((await c.req.parseBody()).alt ?? '').trim()
-    if (!alt) return back(c, r.name, 'Not saved: alt text cannot be empty.')
-    if (private_(alt)) return back(c, r.name, REFUSED)
+    if (!alt) return back(c, r.name, 'screenshots', 'Not saved: alt text cannot be empty.')
+    if (private_(alt)) return back(c, r.name, 'screenshots', REFUSED)
     media[i] = { ...media[i], alt }
   } else if (op === 'remove') {
     const [gone] = media.splice(i, 1)
     if ('src' in gone && gone.src.startsWith('/media/')) await c.env.MEDIA.delete(gone.src.slice('/media/'.length))
   } else {
     const j = op === 'up' ? i - 1 : i + 1
-    if (j < 0 || j >= media.length) return back(c, r.name)
+    if (j < 0 || j >= media.length) return back(c, r.name, 'screenshots')
     ;[media[i], media[j]] = [media[j], media[i]]
   }
   await setMedia(c.env.DB, r.name, media)
-  return back(c, r.name, op === 'alt' ? 'Alt text saved.' : op === 'remove' ? 'Removed.' : 'Moved.')
+  return back(c, r.name, 'screenshots', op === 'alt' ? 'Alt text saved.' : op === 'remove' ? 'Removed.' : 'Moved.')
 })
