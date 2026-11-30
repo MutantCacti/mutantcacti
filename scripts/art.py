@@ -93,7 +93,7 @@ def pictures():
 CHARACTERS = "U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2010-2027,U+2030-203A,U+20AC,U+2122,U+2190-2193,U+2212"
 FONTS = [   # source in assets/fonts, published name, the weights (or axes) pages use
     ("AtkinsonHyperlegibleNext-VariableFont_wght.ttf", "atkinson.woff2", (400, 700)),
-    ("DMMono-Regular.ttf", "dm-mono.woff2", None),
+    ("AtkinsonHyperlegibleMono-VariableFont_wght.ttf", "atkinson-mono.woff2", (400, 400)),
     ("NotoSans-VariableFont_wdth_wght.ttf", "noto-sans.woff2", {"wght": 600, "wdth": 100}),   # the wordmark
 ]
 

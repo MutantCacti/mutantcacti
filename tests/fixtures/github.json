@@ -1,5 +1,5 @@
 {
-  "_about": "What GitHub said when the prototype was made (Nov 2026). Used only when no GITHUB_TOKEN is set, so local runs are repeatable.",
+  "_about": "What GitHub said in Nov 2026. Tests pass it to the Worker as GITHUB_FIXTURE, so their runs are repeatable. Never deployed.",
   "bio": "it's good enough for me",
   "refs": {
     "nand-evolver": {

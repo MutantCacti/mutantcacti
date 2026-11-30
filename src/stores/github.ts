@@ -1,9 +1,7 @@
 // What GitHub says about each ref: description, last push, privacy, an organisation's picture, and my bio.
 // One GraphQL request for everything, cached for ten minutes. Nothing here is written to the database.
-// Without a GITHUB_TOKEN (local runs, tests), or when GitHub refuses it (expired), the answer comes from
-// github-fixture.json instead.
-
-import fixture from './github-fixture.json'
+// Without a GITHUB_TOKEN, or when GitHub refuses it (expired), pages draw without GitHub's details.
+// Tests pass a fixed answer as GITHUB_FIXTURE (tests/fixtures/github.json) so their runs are repeatable.
 import type { Row } from './db'
 
 export type Live = { private?: boolean; pushed?: string; description?: string; avatar?: string }
@@ -77,14 +75,20 @@ async function ask(token: string, rows: Row[]): Promise<GitHub> {
   return { bio: data.profile?.bio ?? '', refs }
 }
 
-function fromFixture(): GitHub {
+const NOTHING: GitHub = { bio: '', refs: {} }
+
+function fromFixture(text: string): GitHub {
+  const fixture = JSON.parse(text) as GitHub
   const refs: Record<string, Live> = {}
-  for (const [name, live] of Object.entries(fixture.refs as Record<string, Live>)) refs[name] = publicView(live)
+  for (const [name, live] of Object.entries(fixture.refs)) refs[name] = publicView(live)
   return { bio: fixture.bio, refs }
 }
 
-export async function github(env: { GITHUB_TOKEN?: string }, rows: Row[], ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<GitHub> {
-  if (!env.GITHUB_TOKEN) return fromFixture()
+type Env = { GITHUB_TOKEN?: string; GITHUB_FIXTURE?: string }
+
+export async function github(env: Env, rows: Row[], ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<GitHub> {
+  if (env.GITHUB_FIXTURE) return fromFixture(env.GITHUB_FIXTURE)
+  if (!env.GITHUB_TOKEN) return NOTHING
   const key = new Request('https://mutantcacti.com/_cache/github?' + rows.map((r) => r.github_url ?? '').join(','))
   const cache = (caches as unknown as { default: Cache }).default
   const hit = await cache.match(key)
@@ -93,9 +97,9 @@ export async function github(env: { GITHUB_TOKEN?: string }, rows: Row[], ctx?: 
   try {
     fresh = await ask(env.GITHUB_TOKEN, rows)
   } catch (e) {
-    // the page still draws, from the fixture, and nothing is cached, so a new token takes effect at once
-    console.error('github: using the fixture;', e)
-    return fromFixture()
+    // the page still draws, without GitHub's details, and nothing is cached, so a new token takes effect at once
+    console.error('github: drawing without GitHub;', e)
+    return NOTHING
   }
   const put = cache.put(key, new Response(JSON.stringify(fresh), { headers: { 'cache-control': `max-age=${TTL}` } }))
   if (ctx) ctx.waitUntil(put)

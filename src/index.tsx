@@ -18,6 +18,7 @@ type Env = {
   MEDIA: R2Bucket
   BROWSER: Fetcher
   GITHUB_TOKEN?: string
+  GITHUB_FIXTURE?: string // tests only
   RESUME_DOC?: string
   ACCESS_TEAM?: string
   ACCESS_AUD?: string

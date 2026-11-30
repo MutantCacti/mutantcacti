@@ -16,6 +16,7 @@ export type AdminEnv = {
   DB: D1Database
   MEDIA: R2Bucket
   GITHUB_TOKEN?: string
+  GITHUB_FIXTURE?: string // tests only
   ACCESS_TEAM?: string
   ACCESS_AUD?: string
   ADMIN_DEV?: string // "1" only in local runs (mc-start, mc-test); mc-test privacy fails if it is ever in wrangler.jsonc

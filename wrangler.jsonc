@@ -17,7 +17,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "mutantcacti", "database_id": "3067d09f-28e9-4aa2-a373-06e9d25e9cdb", "migrations_dir": "migrations" }
   ],
-  // Secrets (`wrangler secret put NAME`): GITHUB_TOKEN (without it the site reads src/stores/github-fixture.json),
+  // Secrets (`wrangler secret put NAME`): GITHUB_TOKEN (without it pages draw without GitHub's details),
   // ACCESS_TEAM and ACCESS_AUD (without them /admin refuses everyone).
   "observability": { "enabled": true }
 }

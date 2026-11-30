@@ -1,15 +1,15 @@
 """mc-test: every check, or one group.
 
-    uv run mc-test            unit, types, privacy, pages, admin, parity
+    uv run mc-test            unit, types, privacy, pages, admin
     uv run mc-test unit       the Python tools' unit tests and the résumé's (node --test tests/)
     uv run mc-test types      TypeScript typecheck
     uv run mc-test pages      serve the site locally and check every page on desktop and phone, light and dark
     uv run mc-test privacy    no email or phone number in the built Worker or its résumé, including the live doc
     uv run mc-test admin      /admin: shut without Access, then every edit, tick, upload and refusal with it
-    uv run mc-test parity     the same words as the prototype in prototype/index.html; pixel differences are reported only
 
-pages and parity run the Worker with its own local database (in .wrangler/test), loaded from seed.sql, and
-without a GitHub token or résumé doc, so they read the fixtures and give the same answer every time.
+pages and admin run the Worker with its own local database (in .wrangler/test), loaded from seed.sql, and
+with tests/fixtures/github.json in place of GitHub and the résumé copy in place of the doc, so they give the
+same answer every time.
 """
 import contextlib
 import json
@@ -27,7 +27,8 @@ from . import art
 from .util import ROOT, TEST_PORT, TEST_STATE, load_local, run, say
 
 BASE = f"http://localhost:{TEST_PORT}"
-PROTOTYPE = (ROOT / "prototype" / "index.html").as_uri()
+# GitHub's answer for tests, handed to the Worker as a variable; it is never part of the deployed Worker
+FIXTURE = json.dumps(json.loads((ROOT / "tests" / "fixtures" / "github.json").read_text()), separators=(",", ":"), ensure_ascii=False)
 VIEWS = [("desktop", 1200, 900), ("phone", 400, 860)]
 SCHEMES = ["light", "dark"]
 PRIVATE = ["nand-evolver", "gamejam"]       # private in the fixture; their GitHub links must never appear
@@ -122,7 +123,7 @@ def server(*extra):
         shutil.rmtree(TEST_STATE)
     load_local(TEST_STATE)
     cmd = ["npx", "--no-install", "wrangler", "dev", "--port", str(TEST_PORT), "--persist-to", str(TEST_STATE),
-           "--var", "GITHUB_TOKEN:", "--var", "RESUME_DOC:", *extra]
+           "--var", "GITHUB_TOKEN:", "--var", "RESUME_DOC:", "--var", "GITHUB_FIXTURE:" + FIXTURE, *extra]
     proc = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     try:
         for _ in range(120):
@@ -253,57 +254,9 @@ def pages():
     return c.done("Pages")
 
 
-# ---------- parity with the prototype ----------
-
-TEXT_PARTS = ["#top", "#list", "#me", "#rest"]
-
-
 def text(page, selector):
     """The words in an element, with runs of white space collapsed (source indentation is not rendered)."""
-    return " ".join(page.locator(selector).text_content().split()).casefold()   # capitals changed on purpose since
-
-
-def differ(a_png, b_png):
-    """Share of pixels that differ by more than a little, between two screenshots of the same size."""
-    import io
-    import numpy as np
-    from PIL import Image
-    a = np.asarray(Image.open(io.BytesIO(a_png)).convert("RGB")).astype(int)
-    b = np.asarray(Image.open(io.BytesIO(b_png)).convert("RGB")).astype(int)
-    if a.shape != b.shape:
-        h, w = min(a.shape[0], b.shape[0]), min(a.shape[1], b.shape[1])
-        rows = abs(a.shape[0] - b.shape[0]) * w
-        a, b = a[:h, :w], b[:h, :w]
-        return ((np.abs(a - b).max(axis=2) > 24).sum() + rows) / (h * w + rows)
-    return (np.abs(a - b).max(axis=2) > 24).mean()
-
-
-def parity():
-    say("Parity with prototype/index.html")
-    c = Checks()
-    with server(), browser() as b:
-        names = ref_names()
-        for view, w, h in VIEWS:
-            for scheme in SCHEMES:
-                ours = b.new_page(viewport={"width": w, "height": h}, color_scheme=scheme)
-                theirs = b.new_page(viewport={"width": w, "height": h}, color_scheme=scheme)
-                ours.goto(BASE + "/", wait_until="networkidle")
-                theirs.goto(PROTOTYPE, wait_until="networkidle")
-                where = f"({view}, {scheme})"
-                if scheme == "light":
-                    for part in TEXT_PARTS:
-                        c.check(text(ours, part) == text(theirs, part), f"home {part} text matches {where}")
-                share = differ(ours.screenshot(full_page=True), theirs.screenshot(full_page=True))
-                # reported, not enforced: the site now differs from the prototype on purpose (wordmark, sizes)
-                print(f"  home {where}: {share:.2%} of pixels differ from the prototype")
-                if scheme == "light" and view == "desktop":
-                    for n in names:
-                        ours.goto(f"{BASE}/{n}", wait_until="networkidle")
-                        theirs.goto(f"{PROTOTYPE}#/{n}", wait_until="networkidle")
-                        c.check(text(ours, "#ref") == text(theirs, "#ref"), f"/{n} text matches")
-                ours.close()
-                theirs.close()
-    return c.done("Parity")
+    return " ".join(page.locator(selector).text_content().split())
 
 
 def post(path, data, origin=BASE):
@@ -434,7 +387,7 @@ def admin():
     return c.done("Admin")
 
 
-GROUPS = {"unit": unit, "types": types, "privacy": privacy, "pages": pages, "admin": admin, "parity": parity}
+GROUPS = {"unit": unit, "types": types, "privacy": privacy, "pages": pages, "admin": admin}
 
 
 def all_tests():

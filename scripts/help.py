@@ -3,7 +3,7 @@
 COMMANDS = [
     ("mc-install", "Node packages, pictures, local database (migrations + seed.sql)"),
     ("mc-start", "Serve the site locally on port 8787, after reloading seed.sql"),
-    ("mc-test", "Everything below; or one of: unit, types, pages, parity"),
+    ("mc-test", "Every check; or one of: unit, types, privacy, pages, admin"),
     ("mc-deploy", "Privacy check, then (after a y, or --yes) migrations and deploy; seed.sql only into an empty database"),
     ("mc-pull", "Copy the live database (with /admin edits) into seed.sql"),
     ("mc-art", "Rebuild the pictures in public/ (--force to rebuild unchanged ones)"),

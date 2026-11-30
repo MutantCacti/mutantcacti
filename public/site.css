@@ -1,6 +1,6 @@
 /* Fonts, served from this site (mc-art cuts them to the characters used). All three are under the SIL Open Font License. */
 @font-face { font-family:"Atkinson Hyperlegible Next"; src:url(/fonts/atkinson.woff2) format("woff2"); font-weight:400 700; font-display:swap; }
-@font-face { font-family:"DM Mono"; src:url(/fonts/dm-mono.woff2) format("woff2"); font-weight:400; font-display:swap; }
+@font-face { font-family:"Atkinson Hyperlegible Mono"; src:url(/fonts/atkinson-mono.woff2) format("woff2"); font-weight:400; font-display:swap; }
 @font-face { font-family:"Noto Sans"; src:url(/fonts/noto-sans.woff2) format("woff2"); font-weight:600; font-display:swap; }
 
 /* Layout: the page is a sky. Blue above, a warm horizon below, a sun by day and stars by night.
@@ -13,7 +13,7 @@
   --display:"Atkinson Hyperlegible Next","Segoe UI",Roboto,sans-serif;
   --word:"Noto Sans","Segoe UI",Roboto,sans-serif;
   --body:"Atkinson Hyperlegible Next","Segoe UI",Roboto,sans-serif;
-  --mono:"DM Mono",ui-monospace,Menlo,monospace;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --sky:#0b142f; --mid:#1f1c3d; --horizon:#492746; --ink:#e1f2f9; --muted:#96b6ca; --line:#414468;

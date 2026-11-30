@@ -7,7 +7,7 @@ DELETE FROM ref;
 INSERT INTO ref (id, name, title, notes, screenshots, is_private, github_url) VALUES
   (1, 'home', NULL, NULL, NULL, FALSE, NULL),
   (2, 'nand-evolver', 'NAND Evolver', NULL, NULL, TRUE, 'https://github.com/MutantCacti/nand-evolver'),
-  (3, 'rotateai-pipelines', 'Rotate AI Pipelines', NULL, '[{"src": "/shots/rotate-power.webp", "alt": "Chart: mean heading, roll and pitch error against power on a log scale for each pipeline, from the full model at 269 µW to prhsurface with no model at 0.18 µW, which has the lowest error"}]', FALSE, 'https://github.com/MutantCacti/rotateai-pipelines'),
+  (3, 'rotateai-pipelines', 'Rotate AI Pipelines', NULL, NULL, FALSE, 'https://github.com/MutantCacti/rotateai-pipelines'),
   (4, 'rotateai-simulator', NULL, NULL, NULL, FALSE, 'https://github.com/MutantCacti/rotateai-simulator'),
   (5, 'compendium', 'Compendium', NULL, NULL, FALSE, NULL),
   (6, 'standrewsvcs', 'St Andrews VCS', NULL, NULL, FALSE, 'https://github.com/standrewsvcs'),
