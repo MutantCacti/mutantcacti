@@ -124,16 +124,18 @@ const TickForm = ({ row, field }: { row: Row; field: Field }) => (
   <form method="post" action={`/admin/${encodeURIComponent(row.name)}/tick`} class="tickform">
     <input type="hidden" name="field" value={field} />
     <input type="hidden" name="ticked" value={row.admin[field] ? '0' : '1'} />
-    <button type="submit" class={row.admin[field] ? 'tickbutton on' : 'tickbutton'} aria-pressed={row.admin[field] ? 'true' : 'false'}>
-      {row.admin[field] ? `✓ ${LABELS[field]} ticked` : `Tick ${LABELS[field].toLowerCase()}`}
+    <button type="submit" class={row.admin[field] ? 'tickbutton on' : 'tickbutton'} aria-pressed={row.admin[field] ? 'true' : 'false'}
+      aria-label={`${row.admin[field] ? 'Untick' : 'Tick'} ${LABELS[field].toLowerCase()}`}>
+      {row.admin[field] ? '✓ Untick' : 'Tick'}
     </button>
   </form>
 )
 
 // what identifies a media item, so a button pressed in an out-of-date tab cannot act on a different one
 const mediaKey = (m: Media) => ('src' in m ? m.src : 'youtube:' + m.youtube)
-
-const still = (m: Media) => ('src' in m ? m.src : `https://i.ytimg.com/vi/${m.youtube}/hqdefault.jpg`)
+// an upload shows its picture; a link shows the link itself
+const isLink = (m: Media) => !('src' in m) || /^https?:\/\//.test(m.src)
+const linkOf = (m: Media) => ('src' in m ? m.src : `https://youtu.be/${m.youtube}`)
 
 admin.get('/:name', async (c) => {
   const r = await row(c)
@@ -151,6 +153,47 @@ admin.get('/:name', async (c) => {
     ) : (
       <p class="flash" role="status" hidden></p>
     )
+  const Item = ({ m, i }: { m: Media; i: number }) => (
+    <li>
+      {isLink(m) ? (
+        <a class="preview link" href={linkOf(m)}>
+          {linkOf(m)}
+        </a>
+      ) : (
+        <img class="preview" src={'src' in m ? m.src : ''} alt="" />
+      )}
+      <form method="post" action={`${base}/media/${i}/alt`} class="alt">
+        <input type="hidden" name="was" value={mediaKey(m)} />
+        <label>
+          Alt text
+          <textarea name="alt" rows={2} required>
+            {m.alt}
+          </textarea>
+        </label>
+        <button type="submit">Save</button>
+      </form>
+      <form method="post" action={`${base}/media/${i}/remove`} class="remove">
+        <input type="hidden" name="was" value={mediaKey(m)} />
+        <button type="submit" data-confirm={isLink(m) ? 'Delete this link?' : 'Delete this picture? The file is deleted too.'}>
+          Delete
+        </button>
+      </form>
+      <span class="moves">
+        <form method="post" action={`${base}/media/${i}/up`}>
+          <input type="hidden" name="was" value={mediaKey(m)} />
+          <button type="submit" disabled={i === 0} aria-label="Move up">
+            Up
+          </button>
+        </form>
+        <form method="post" action={`${base}/media/${i}/down`}>
+          <input type="hidden" name="was" value={mediaKey(m)} />
+          <button type="submit" disabled={i === r.screenshots.length - 1} aria-label="Move down">
+            Down
+          </button>
+        </form>
+      </span>
+    </li>
+  )
   return c.html(
     <AdminPage title={r.title || r.name}>
       <p class="crumb">
@@ -160,32 +203,39 @@ admin.get('/:name', async (c) => {
       <p class="when">
         {[ref.private && 'Private', month(ref.pushed), ref.description && `GitHub says: ${ref.description}`].filter(Boolean).join(' · ')}
       </p>
+
       <section class="field" id="field-title">
         <h2>Title</h2>
-        <form method="post" action={`${base}/title`}>
-          <label>
-            <span class="hide">Title</span>
-            {/* empty means the page shows GitHub's name, which is why it is the placeholder */}
-            <input name="value" value={r.title ?? ''} placeholder={r.name} />
-          </label>
-          <button type="submit">Save title</button>
-        </form>
-        <TickForm row={r} field="title" />
+        <div class="line">
+          <form method="post" action={`${base}/title`} class="grow">
+            <label class="grow">
+              <span class="hide">Title</span>
+              {/* empty means the page shows GitHub's name, which is why it is the placeholder */}
+              <input name="value" value={r.title ?? ''} placeholder={r.name} />
+            </label>
+            <button type="submit">Save title</button>
+          </form>
+          <TickForm row={r} field="title" />
+        </div>
         <Flash field="title" />
       </section>
 
       <section class="field" id="field-notes">
         <h2>Notes</h2>
-        <form method="post" action={`${base}/notes`}>
+        <form method="post" action={`${base}/notes`} id="notes-form" class="stack">
           <label>
-            My words; GitHub's description shows only while this is empty
-            <textarea name="value" rows={6}>
+            <span class="hide">Notes</span>
+            <textarea name="value" rows={6} placeholder="My words. GitHub's description shows while this is empty.">
               {r.notes ?? ''}
             </textarea>
           </label>
-          <button type="submit">Save notes</button>
         </form>
-        <TickForm row={r} field="notes" />
+        <div class="line">
+          <button type="submit" form="notes-form">
+            Save notes
+          </button>
+          <TickForm row={r} field="notes" />
+        </div>
         <Flash field="notes" />
       </section>
 
@@ -193,53 +243,36 @@ admin.get('/:name', async (c) => {
         <h2>Media</h2>
         <ol class="media">
           {r.screenshots.map((m, i) => (
-            <li>
-              <img src={still(m)} alt="" />
-              <form method="post" action={`${base}/media/${i}/alt`} class="alt">
-                  <input type="hidden" name="was" value={mediaKey(m)} />
-                <label>
-                  Alt text
-                  <input name="alt" value={m.alt} required />
-                </label>
-                <button type="submit">Save</button>
-              </form>
-              <span class="moves">
-                <form method="post" action={`${base}/media/${i}/up`}>
-                  <input type="hidden" name="was" value={mediaKey(m)} />
-                  <button type="submit" disabled={i === 0}>
-                    Up
-                  </button>
-                </form>
-                <form method="post" action={`${base}/media/${i}/down`}>
-                  <input type="hidden" name="was" value={mediaKey(m)} />
-                  <button type="submit" disabled={i === r.screenshots.length - 1}>
-                    Down
-                  </button>
-                </form>
-                <form method="post" action={`${base}/media/${i}/remove`}>
-                  <input type="hidden" name="was" value={mediaKey(m)} />
-                  <button type="submit">Remove</button>
-                </form>
-              </span>
-            </li>
+            <Item m={m} i={i} />
           ))}
         </ol>
-        <form method="post" action={`${base}/media/add`} enctype="multipart/form-data" class="add">
+        <form method="post" action={`${base}/media/add`} enctype="multipart/form-data" class="add upload">
           <label>
-            Upload a picture (PNG, JPEG, WebP, GIF or AVIF, up to 10 MB)
-            <input type="file" name="file" accept={IMAGE_TYPES.join(',')} />
-          </label>
-          <label>
-            or paste a link (a YouTube video, or an image at https://…)
-            <input name="url" type="url" />
+            Upload a picture
+            <span class="hint">PNG, JPEG, WebP, GIF, AVIF, max. 10 MB</span>
+            <input type="file" name="file" accept={IMAGE_TYPES.join(',')} required />
           </label>
           <label>
             Alt text
-            <input name="alt" required />
+            <textarea name="alt" rows={2} required placeholder="What the picture shows, for someone who cannot see it"></textarea>
           </label>
-          <button type="submit">Add</button>
+          <button type="submit">Upload ↑</button>
         </form>
-        <TickForm row={r} field="screenshots" />
+        <form method="post" action={`${base}/media/add`} enctype="multipart/form-data" class="add link">
+          <label>
+            Paste a link
+            <span class="hint">A YouTube video, or a picture on the web</span>
+            <input name="url" type="url" required placeholder="https://something.tld" />
+          </label>
+          <label>
+            Alt text
+            <textarea name="alt" rows={2} required placeholder="What it shows, for someone who cannot see it"></textarea>
+          </label>
+          <button type="submit">Add link</button>
+        </form>
+        <div class="line">
+          <TickForm row={r} field="screenshots" />
+        </div>
         <Flash field="screenshots" />
       </section>
     </AdminPage>,

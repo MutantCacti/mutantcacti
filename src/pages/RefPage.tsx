@@ -5,20 +5,25 @@ import { Kids, Name, Rec } from '../components/parts'
 import { note, recommend, when, type Ref, type Site } from '../model'
 import { site } from '../site'
 
+// Each picture is a button: gallery.js opens it full screen with the others. Without the script they stay as they are.
 const Gallery = ({ r }: { r: Ref }) => (
   <div class="gallery">
-    {r.shots.map((m) =>
+    {r.shots.map((m, i) =>
       'src' in m ? (
-        <img src={m.src} alt={m.alt} />
+        <button type="button" class="gitem" data-i={i} data-src={m.src} data-alt={m.alt} aria-label={`Open ${i + 1} of ${r.shots.length}: ${m.alt}`}>
+          <img src={m.src} alt={m.alt} />
+        </button>
       ) : (
-        <iframe
-          class="video"
-          src={`https://www.youtube-nocookie.com/embed/${m.youtube}`}
-          title={m.alt}
-          loading="lazy"
-          allow="encrypted-media; picture-in-picture"
-          allowfullscreen
-        ></iframe>
+        <figure class="gitem video" data-i={i} data-youtube={m.youtube} data-alt={m.alt}>
+          <iframe
+            class="video"
+            src={`https://www.youtube-nocookie.com/embed/${m.youtube}`}
+            title={m.alt}
+            loading="lazy"
+            allow="encrypted-media; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+        </figure>
       ),
     )}
   </div>
@@ -30,6 +35,7 @@ export const RefPage = ({ s, r, cv }: { s: Site; r: Ref; cv: string }) => (
     description={note(r) || `${r.title}, a project by ${site.name}.`}
     path={'/' + encodeURIComponent(r.name)}
     sheet={cv}
+    head={r.shots.length > 0 ? <script src="/gallery.js" defer></script> : undefined}
   >
     <article id="ref" class="ref">
       {r.up && (

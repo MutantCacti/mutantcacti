@@ -51,14 +51,16 @@ export const Kids = ({ r }: { r: Ref }) =>
     </ul>
   ) : null
 
+// A row of the ordered list. With screenshots: the description sits beside the first, top-aligned, and the rest
+// run down below it; on a phone they become a strip under the description that scrolls sideways.
 export const Row = ({ r }: { r: Ref }) => (
-  <li id={'p-' + r.name}>
+  <li id={'p-' + r.name} class={r.shots.length ? 'with-shots' : undefined}>
     <span class="name">
       {r.pic && <img class="pic" src={r.pic} alt="" />}
       <Name r={r} />
     </span>
-    <span class="note">{note(r)}</span>
     <When r={r} tag="span" />
+    <span class="note">{note(r)}</span>
     {r.shots.length > 0 && <Shots r={r} cls="shots" />}
     <Kids r={r} />
   </li>

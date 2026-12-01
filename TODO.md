@@ -2,6 +2,27 @@
 
 Shared-dictionary compression (Compression Dictionary Transport: `Use-As-Dictionary`, `Available-Dictionary`, the `dcb`/`dcz` encodings). Serve a dictionary built from the page shell (head, nav, résumé sheet, footer) and compress HTML against it. Pages are about 3.6 KB gzip today, so the saving is small; done because it was thought of. Check what Cloudflare passes through and what Chrome and Firefox actually advertise before building; keep plain gzip/brotli as the fallback, and add a test that both paths serve the same page.
 
+## Quick things
+
+- ~~Alt text box needs to be multi line~~ done
+- ~~Placeholders should be used~~ done. e.g. "or paste a link (a YouTube video, or an image at https://…)" should be "Paste a link\nhttps://something.tld"
+- ~~And "Upload a picture\nPNG, JPEG, WebP, GIF, AVIF, max. 10 MB\n<Browse>\n/home/mutant/Downloads/screen_2026-12-01-21:38:28.png\n<Upload /\\>"~~ done
+- ~~Whereas, above in the form, it should be "Title\n<mutantcacti>|<Save title>|<tick|untick>---"~~ done
+- ~~The picture is awful because removing the red is aweful, can you hue shift the picture to be purple or a kind of greek-french pale sky blue (rather than yellow in the light mode, making it too bright)~~ done: two tones, pale sky blue by day, lilac by night, from the original colours
+- ![image-20261201214835144](/home/mutant/.config/Typora/typora-user-images/image-20261201214835144.png)
+- ~~Text like "A website for sending things to yourself" should be aligned with the top of the screenshot where it exists, and further screenshots should run vertically, or on mobile under the date and title, as in "shelf\nSept 2026\nA website for sending things to yourself\n<media|media|...|...|media>" <--- with a fade and scrollable like the GalleryModal. Speaking of which, audit the GalleryModal. Has it changed?~~ done. GalleryModal had never been ported; it is now (public/gallery.js)
+- ![image-20261201215200281](/home/mutant/.config/Typora/typora-user-images/image-20261201215200281.png)
+- ~~Should be a clearer downwards progression here: "Media\nAlt text|\n<A screenshot of a website in development...>|<Save>|<Delete-->ConfirmModal>|<Up\nDown>\n<Upload a picture\n<<Browse...> No file selected>|<Paste a link"... you get the idea, the rest like I said above~~ done
+- ~~I think the logo needs to be mipmapped~~ done (48, 96, 144 px)![image-20261201215555848](/home/mutant/.config/Typora/typora-user-images/image-20261201215555848.png)
+- ~~In admin media list, the url items should still have their URL displayed where the screenshot usually does~~ done
+- 
+
+  
+
+---
+
+
+
 ## CRT Rendering the MandelbrotCanvas
 
 ![A side by side comparison of the top of Princess Peach's blond, crowned head in a normal point-filtered pixel style and a CRT monitor emulation style](design/rpg_compare.png)

@@ -43,14 +43,17 @@ def emblem():
     halo = np.asarray(Image.fromarray((eye * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(5))).astype(float) / 255
     eyes = np.clip(eye + halo * 1.6, 0, 1)
 
-    def mask(al, size=300):
+    def mask(al, size):
         o = np.zeros((*al.shape, 4), "uint8")
         o[..., :3] = 255
         o[..., 3] = (al * 255).astype("uint8")
         return Image.fromarray(o).resize((size, size), Image.LANCZOS)
 
-    save(mask(alpha), "art/emblem.png", optimize=True)
-    save(mask(eyes), "art/eyes.png", optimize=True)
+    # mipmaps: the emblem shows at about 38 px, so it is made at 1x, 2x and 3x that size, each downscaled smoothly
+    # from the full 460 px, and the browser picks the one for its screen (image-set in site.css)
+    for size in (48, 96, 144):
+        save(mask(alpha, size), f"art/emblem-{size}.png", optimize=True)
+        save(mask(eyes, size), f"art/eyes-{size}.png", optimize=True)
     # the favicon: the emblem in turquoise on the night sky
     icon = Image.new("RGBA", (64, 64), (11, 20, 47, 255))
     shape = mask(alpha, 56)
@@ -81,14 +84,40 @@ def stars():
     save(Image.fromarray(t), "art/stars.png", optimize=True)
 
 
+# The photo in two tones, one per colour scheme: dark ink to pale Greek-French sky blue by day, night to lilac
+# after dark. Tinting the whole picture leaves the flash's red eyes as plain dark, with no patch to see.
+PHOTO_TONES = {"light": ((16, 38, 66), (196, 222, 240)), "dark": ((24, 16, 48), (214, 196, 240))}
+EYES = [(490, 665), (745, 578)]   # pupil centres in assets/me.png (1421 px square)
+
+
+def me_photos():
+    im = Image.open(SRC / "me.png")   # background cut out (rembg, birefnet-portrait), original colours
+    a = np.asarray(im.convert("RGBA")).astype(float)
+    R, G, B, alpha = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+    lum = 0.30 * R + 0.59 * G + 0.11 * B
+    yy, xx = np.mgrid[0:lum.shape[0], 0:lum.shape[1]]
+    near = np.zeros(lum.shape, bool)
+    for cx, cy in EYES:
+        near |= ((xx - cx) ** 2 + (yy - cy) ** 2) < 60 ** 2
+    # where the flash turned the pupils red (blue above green, green far below red), darken a little, in tone only
+    red = np.clip((B - G + 2) / 14, 0, 1) * np.clip((0.70 - G / np.maximum(R, 1)) / 0.1, 0, 1) * (R > 60) * near
+    red = np.asarray(Image.fromarray((red * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(3))).astype(float) / 255
+    lum = lum * (1 - 0.55 * red)
+    solid = lum[alpha > 128]
+    lo, hi = np.percentile(solid, 2), np.percentile(solid, 99)
+    t = np.clip((lum - lo) / (hi - lo), 0, 1) ** 1.05
+    side = min(im.size)
+    box = ((im.width - side) // 2, (im.height - side) // 2, (im.width + side) // 2, (im.height + side) // 2)
+    for scheme, (dark, light) in PHOTO_TONES.items():
+        d, l = np.array(dark, float), np.array(light, float)
+        rgba = np.dstack([d + (l - d) * t[..., None], alpha]).clip(0, 255).astype("uint8")
+        out = Image.fromarray(rgba, "RGBA").crop(box).resize((240, 240), Image.LANCZOS)
+        save(out, f"img/me-{scheme}.webp", quality=85)
+
+
 def pictures():
     save(Image.open(SRC / "vcs-pfp.png").convert("RGB").resize((84, 84), Image.LANCZOS), "img/vcs.png", optimize=True)
-    # my photo for the profile column, square, at twice its largest display size; keeps transparency if the source has it
-    me = Image.open(SRC / "me.png")   # background cut out (rembg, birefnet-portrait), red-eye corrected
-    me = me.convert("RGBA" if me.mode in ("RGBA", "LA", "P") else "RGB")
-    side = min(me.size)
-    me = me.crop(((me.width - side) // 2, (me.height - side) // 2, (me.width + side) // 2, (me.height + side) // 2))
-    save(me.resize((240, 240), Image.LANCZOS), "img/me.webp", quality=85)
+    me_photos()
     for p in sorted((SRC / "shots").iterdir()):
         im = Image.open(p).convert("RGB")
         im.thumbnail((1100, 1100), Image.LANCZOS)
