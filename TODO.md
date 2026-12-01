@@ -1,3 +1,7 @@
+## Compression dictionaries for page HTML (22:00, 1 Dec 2026)
+
+Shared-dictionary compression (Compression Dictionary Transport: `Use-As-Dictionary`, `Available-Dictionary`, the `dcb`/`dcz` encodings). Serve a dictionary built from the page shell (head, nav, résumé sheet, footer) and compress HTML against it. Pages are about 3.6 KB gzip today, so the saving is small; done because it was thought of. Check what Cloudflare passes through and what Chrome and Firefox actually advertise before building; keep plain gzip/brotli as the fallback, and add a test that both paths serve the same page.
+
 ## CRT Rendering the MandelbrotCanvas
 
 ![A side by side comparison of the top of Princess Peach's blond, crowned head in a normal point-filtered pixel style and a CRT monitor emulation style](design/rpg_compare.png)
