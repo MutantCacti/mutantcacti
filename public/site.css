@@ -10,7 +10,7 @@
 :root {
   --sky:#91d5f9; --mid:#c9efff; --horizon:#fff4dd; --ink:#132c4b; --muted:#435d79; --line:#97c5de;
   --link:#006197; --coral:#e76250; --sun:#fddb72; --card:#f4fdff; --emblem:#006197; --eye:#fff6c9;
-  --glow:rgba(253,219,114,.85); --moon:transparent; --dim:none; --cloud:rgba(255,255,255,.55); --stars:none; --glass:rgba(244,253,255,.42); --rule:#6fb2dc;
+  --dim:none; --press:#7aa9c6; --cloud:rgba(255,255,255,.55); --stars:none; --glass:rgba(250,253,255,.78); --rule:#6fb2dc;
   --display:"Plain digits","Atkinson Hyperlegible Next","Segoe UI",Roboto,sans-serif;
   --word:"Noto Sans","Segoe UI",Roboto,sans-serif;
   --body:"Plain digits","Atkinson Hyperlegible Next","Segoe UI",Roboto,sans-serif;
@@ -19,11 +19,11 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --sky:#0b142f; --mid:#1f1c3d; --horizon:#492746; --ink:#e1f2f9; --muted:#96b6ca; --line:#414468;
   --link:#41e2f4; --coral:#ff9685; --sun:#f4d576; --card:#242641; --emblem:#1dfbde; --eye:#f2fffb;
-  --glow:rgba(238,234,214,.10); --moon:#e9e5d3; --dim:brightness(.82); --cloud:rgba(255,255,255,0); --stars:url(/art/stars.png); --glass:rgba(36,38,65,.45); --rule:#4d5182; color-scheme: dark } }
+  --dim:brightness(.82); --press:#0d1024; --cloud:rgba(255,255,255,0); --stars:url(/art/stars.png); --glass:rgba(30,31,54,.82); --rule:#4d5182; color-scheme: dark } }
 :root[data-theme="dark"] {
   --sky:#0b142f; --mid:#1f1c3d; --horizon:#492746; --ink:#e1f2f9; --muted:#96b6ca; --line:#414468;
   --link:#41e2f4; --coral:#ff9685; --sun:#f4d576; --card:#242641; --emblem:#1dfbde; --eye:#f2fffb;
-  --glow:rgba(238,234,214,.10); --moon:#e9e5d3; --dim:brightness(.82); --cloud:rgba(255,255,255,0); --stars:url(/art/stars.png); --glass:rgba(36,38,65,.45); --rule:#4d5182; color-scheme: dark }
+  --dim:brightness(.82); --press:#0d1024; --cloud:rgba(255,255,255,0); --stars:url(/art/stars.png); --glass:rgba(30,31,54,.82); --rule:#4d5182; color-scheme: dark }
 
 html { background:var(--sky); }
 /* the night sky has a sparse star tile, drawn with nearest-neighbour sampling */
@@ -31,8 +31,6 @@ body::before { content:""; position:absolute; inset:0; pointer-events:none; imag
   background:var(--stars) top center / 1200px 720px repeat-x; }
 body { color:var(--ink); font-family:var(--body); font-size:1.0625rem; line-height:1.5; margin:0; min-height:100vh; box-sizing:border-box; position:relative;
   background:
-    radial-gradient(circle at 76% 2.9rem, var(--moon) 0 .95rem, transparent 1.05rem),
-    radial-gradient(circle at 88% 5.5rem, var(--glow) 0, transparent 8rem),
     radial-gradient(ellipse 16rem 2.6rem at 18% 3.5rem, var(--cloud) 0, transparent 70%),
     radial-gradient(ellipse 11rem 2rem at 30% 5rem, var(--cloud) 0, transparent 70%),
     radial-gradient(ellipse 14rem 2.2rem at 62% 21rem, var(--cloud) 0, transparent 70%),
@@ -51,7 +49,7 @@ nav .brand { font-family:var(--word); font-weight:600; font-size:2rem; line-heig
 /* each container is a sheet hanging from a rule: a solid line on top, a faint square-cornered pane below it */
 /* shapes swapped (Nov 30): body cards are 1px boxes, input fields hang from a thick top rule */
 .top li, .list, .me, .rest { background:var(--glass); border:1px solid var(--line); border-radius:2px;
-  -webkit-backdrop-filter:blur(14px) saturate(1.25); backdrop-filter:blur(14px) saturate(1.25); }
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
 .top li { padding:1.25rem; display:flex; flex-direction:column; gap:.5rem; min-width:0; }
 .top h2 { font-family:var(--display); font-weight:700; font-size:clamp(1.35rem, 2.6vw, 1.75rem); line-height:1.1; letter-spacing:-0.01em; margin:0; text-wrap:balance; overflow-wrap:anywhere; }
 .top p { margin:0; }
@@ -166,7 +164,7 @@ dialog.cv[open] { position:fixed; inset:0; z-index:10; }
 .shots img { height:7.5rem; width:auto; }
 .rest .shots img { height:5rem; }
 .ref { background:var(--glass); border:1px solid var(--line); border-radius:2px; padding:clamp(1.25rem, 4vw, 2.5rem);
-  -webkit-backdrop-filter:blur(14px) saturate(1.25); backdrop-filter:blur(14px) saturate(1.25); display:flex; flex-direction:column; gap:.75rem; }
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); display:flex; flex-direction:column; gap:.75rem; }
 .ref h1 { font-family:var(--display); font-weight:700; font-size:clamp(1.9rem, 5vw, 2.75rem); line-height:1.05; letter-spacing:-0.01em; margin:0; overflow-wrap:anywhere; }
 .ref p { margin:0; }
 .ref .crumb { font-family:var(--mono); font-size:.8125rem; color:var(--muted); }
@@ -269,6 +267,7 @@ body.print .cv-page .sheet { padding:0; max-width:none; }
 .vstage { grid-area:stage; display:flex; align-items:center; justify-content:center; min-height:0; }
 .vstage img { max-width:100%; max-height:100%; object-fit:contain; border-radius:2px; background:#fff; }
 .vstage iframe { width:100%; aspect-ratio:16 / 9; max-height:100%; border:0; border-radius:2px; }
+.vstage iframe.page { aspect-ratio:auto; height:100%; background:#fff; }
 .vcaption { grid-area:caption; margin:0; text-align:center; color:#c6dbe8; }
 .vnav { grid-area:nav; display:flex; justify-content:center; gap:.6rem; }
 .vstrip { grid-area:strip; display:flex; flex-direction:column; gap:.5rem; overflow:auto; scrollbar-width:thin;
@@ -276,6 +275,7 @@ body.print .cv-page .sheet { padding:0; max-width:none; }
 .vthumb { padding:0 !important; flex:none; width:100%; aspect-ratio:4 / 3; overflow:hidden; opacity:.55; position:relative; }
 .vthumb[aria-current="true"] { opacity:1; border-color:var(--sun) !important; }
 .vthumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.vthumb.page { display:grid; place-items:center; font-size:.875rem; font-weight:700; }
 .vthumb.video::after { content:"▶"; position:absolute; inset:0; display:grid; place-items:center; color:#fff; text-shadow:0 0 6px #000; }
 @keyframes slide-next { from { transform:translateX(3%); opacity:.3; } }
 @keyframes slide-prev { from { transform:translateX(-3%); opacity:.3; } }
@@ -287,3 +287,29 @@ body.print .cv-page .sheet { padding:0; max-width:none; }
     -webkit-mask-image:linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image:linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
   .vthumb { width:5.5rem; }
 }
+
+/* an interactive page on a project page: a sealed frame, with its description and a way out */
+.gallery .embed { margin:0; display:flex; flex-direction:column; gap:.4rem; }
+.gallery .embed iframe { width:100%; height:min(80vh, 44rem); border:1px solid var(--line); border-radius:2px; background:#fff; }
+.gallery .embed figcaption { color:var(--muted); font-size:.9375rem; }
+.gallery .gopen { align-self:flex-start; font:inherit; font-weight:700; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:2px; padding:.35rem .8rem; cursor:pointer; }
+
+/* buttons that press (after Kool Skools' "pressable"): a lift on hover, flat when pressed, and the bottom edge stays
+   on one line so nothing around them moves. Only on real buttons, never on cards. */
+.admin button, .confirm button, .viewer button, .theme { --lift:3px; margin-bottom:var(--lift); box-shadow:0 var(--lift) 0 var(--press);
+  transition:translate 120ms ease-out, box-shadow 120ms ease-out; }
+@media (hover: hover) {
+  .admin button:not(:disabled):hover, .confirm button:hover, .viewer button:hover, .theme:hover { translate:0 -2px; box-shadow:0 calc(var(--lift) + 2px) 0 var(--press); }
+}
+.admin button:not(:disabled):active, .confirm button:active, .viewer button:active, .theme:active { translate:0 var(--lift); box-shadow:0 0 0 var(--press); transition-duration:50ms; }
+.admin button:disabled { box-shadow:none; }
+@media (prefers-reduced-motion: reduce) { .admin button, .confirm button, .viewer button, .theme { transition:none; } }
+
+/* the light/dark switch in the nav */
+.theme { font:inherit; font-size:.875rem; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:2px; padding:.2rem .6rem; cursor:pointer; }
+.theme:focus-visible { outline:3px solid var(--coral); outline-offset:3px; }
+
+/* things drawn twice, once per theme (the photo): the system's choice, unless the switch says otherwise */
+.for-dark { display:none !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .for-dark { display:block !important; } :root:not([data-theme="light"]) .for-light { display:none !important; } }
+:root[data-theme="dark"] .for-dark { display:block !important; } :root[data-theme="dark"] .for-light { display:none !important; }

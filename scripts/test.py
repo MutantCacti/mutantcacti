@@ -288,9 +288,23 @@ def pages():
         page.click(".gallery .gitem")
         c.check(page.evaluate("document.querySelector('dialog.viewer').open") and page.locator(".vstage img").count() == 1, "a picture opens the gallery")
         c.check(page.locator(".vcount").inner_text() == "1 of 1" and page.locator(".vthumb").count() == 1, "the gallery counts and lists its pictures")
+        c.check(page.locator('.vstrip [role="listitem"]').count() == 0 and page.locator('.vthumb[aria-current="true"]').count() == 1,
+                "gallery thumbnails are plain buttons, the current one marked")
+        said = page.locator(".vsay").text_content()
+        c.check(said.startswith("1 of 1: ") and len(said) > 8, f"the gallery tells a screen reader the position and the description ({said!r})")
         page.keyboard.press("Escape")
         c.check(not page.evaluate("document.querySelector('dialog.viewer').open"), "Escape closes the gallery")
         c.check(page.evaluate("document.activeElement.classList.contains('gitem')"), "focus returns to the picture")
+        page.close()
+        # the light/dark switch: flips the page, swaps the photo, and is remembered
+        page = b.new_page(viewport={"width": 1200, "height": 860}, color_scheme="light")
+        page.goto(BASE + "/", wait_until="networkidle")
+        c.check(page.locator("#theme").is_visible() and page.locator("#theme").inner_text() == "Dark", "the switch offers dark mode in light mode")
+        page.click("#theme")
+        c.check(page.evaluate("document.documentElement.dataset.theme") == "dark" and page.locator(".photo .for-dark").is_visible()
+                and not page.locator(".photo .for-light").is_visible(), "the switch turns the page dark and swaps the photo")
+        page.reload(wait_until="networkidle")
+        c.check(page.evaluate("document.documentElement.dataset.theme") == "dark", "the choice is remembered")
         page.close()
         # without JavaScript, /resume is the home page with the résumé open, and Close shuts it
         plain = b.new_page(java_script_enabled=False, viewport={"width": 1200, "height": 860})
@@ -404,6 +418,19 @@ def admin():
         page.fill('form.link textarea[name="alt"]', "mail me at someone@example.org")
         save("form.link button")
         c.check(flash().startswith("Not saved") and page.locator(".media li").count() == before + 2, "alt text with an email is refused")
+        page.set_input_files('form.upload input[name="file"]', str(ROOT / "tests" / "fixtures" / "page.html"))
+        page.fill('form.upload textarea[name="alt"]', "A test page")
+        save("form.upload button")
+        c.check(page.locator('.media li .preview.link', has_text="Interactive page").count() == 1, "an HTML file uploads as an interactive page")
+        page.goto(BASE + "/shelf", wait_until="networkidle")
+        frame = page.locator('.gallery .embed iframe')
+        c.check(frame.count() == 1 and "allow-scripts" in (frame.get_attribute("sandbox") or "") and "allow-same-origin" not in (frame.get_attribute("sandbox") or ""),
+                "the page shows in a sealed frame")
+        embed_src = frame.get_attribute("src") if frame.count() else "/media/none"
+        with urllib.request.urlopen(BASE + embed_src) as res:
+            c.check("sandbox" in (res.headers.get("content-security-policy") or ""), "the page is served sealed even on its own")
+        page.wait_for_timeout(500)
+        c.check(page.title() != "reached", "the page's script cannot reach the site")
         page.goto(BASE + "/shelf", wait_until="networkidle")
         upload = page.locator('.gallery img[src^="/media/"]')
         c.check(upload.count() == 1 and page.evaluate("[...document.querySelectorAll('.gallery img')].every(i => i.naturalWidth > 0)"), "the upload shows on the page")
@@ -413,7 +440,7 @@ def admin():
         page.goto(BASE + "/admin/shelf", wait_until="networkidle")
         last = page.locator(".media li").count() - 1
         save(page.locator(".media li").nth(last).locator("text=Up"))
-        c.check(page.locator(".media li").nth(last - 1).locator('textarea[name="alt"]').input_value() == "A test video", "media moves up")
+        c.check(page.locator(".media li").nth(last - 1).locator('textarea[name="alt"]').input_value() == "A test page", "media moves up")
         # Delete asks first; Keep it changes nothing, Delete deletes
         page.locator('.media li:has(img[src^="/media/"]) form.remove button').click()
         page.click('dialog.confirm button[value="no"]')

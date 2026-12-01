@@ -13,6 +13,14 @@ const Gallery = ({ r }: { r: Ref }) => (
         <button type="button" class="gitem" data-i={i} data-src={m.src} data-alt={m.alt} aria-label={`Open ${i + 1} of ${r.shots.length}: ${m.alt}`}>
           <img src={m.src} alt={m.alt} />
         </button>
+      ) : 'embed' in m ? (
+        // an interactive page, sealed: its script runs in a frame of its own, with no access to this site
+        <figure class="gitem embed" data-i={i} data-embed={m.embed} data-alt={m.alt}>
+          <iframe src={m.embed} title={m.alt} loading="lazy" sandbox="allow-scripts allow-popups" referrerpolicy="no-referrer"></iframe>
+          <figcaption>
+            {m.alt} · <a href={m.embed}>Open it on its own</a>
+          </figcaption>
+        </figure>
       ) : (
         <figure class="gitem video" data-i={i} data-youtube={m.youtube} data-alt={m.alt}>
           <iframe

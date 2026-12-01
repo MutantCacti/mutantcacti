@@ -9,7 +9,7 @@ import { build, month, type Ref } from '../model'
 import { site } from '../site'
 import { FIELDS, load, setMedia, setText, setTick, type Field, type Media, type Row } from '../stores/db'
 import { github } from '../stores/github'
-import { private_ } from '../stores/resume-parse'
+import { EMAIL, private_ } from '../stores/resume-parse'
 import { verify } from './access'
 
 export type AdminEnv = {
@@ -26,6 +26,8 @@ type C = Context<{ Bindings: AdminEnv }>
 
 const LABELS: Record<Field, string> = { title: 'Title', notes: 'Notes', screenshots: 'Media' }
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif']
+// an interactive page (a circuit view, say): stored as it is, served sealed (see /media in index.tsx)
+const PAGE_TYPES = ['text/html']
 const MAX_UPLOAD = 10 * 1024 * 1024
 const REFUSED = 'Not saved: it contains an email address, a phone number or a postcode.'
 
@@ -132,10 +134,10 @@ const TickForm = ({ row, field }: { row: Row; field: Field }) => (
 )
 
 // what identifies a media item, so a button pressed in an out-of-date tab cannot act on a different one
-const mediaKey = (m: Media) => ('src' in m ? m.src : 'youtube:' + m.youtube)
+const mediaKey = (m: Media) => ('src' in m ? m.src : 'embed' in m ? m.embed : 'youtube:' + m.youtube)
 // an upload shows its picture; a link shows the link itself
-const isLink = (m: Media) => !('src' in m) || /^https?:\/\//.test(m.src)
-const linkOf = (m: Media) => ('src' in m ? m.src : `https://youtu.be/${m.youtube}`)
+const isLink = (m: Media) => 'youtube' in m || ('src' in m && /^https?:\/\//.test(m.src))
+const linkOf = (m: Media) => ('src' in m ? m.src : 'embed' in m ? m.embed : `https://youtu.be/${m.youtube}`)
 
 admin.get('/:name', async (c) => {
   const r = await row(c)
@@ -158,6 +160,10 @@ admin.get('/:name', async (c) => {
       {isLink(m) ? (
         <a class="preview link" href={linkOf(m)}>
           {linkOf(m)}
+        </a>
+      ) : 'embed' in m ? (
+        <a class="preview link" href={m.embed}>
+          Interactive page
         </a>
       ) : (
         <img class="preview" src={'src' in m ? m.src : ''} alt="" />
@@ -248,9 +254,9 @@ admin.get('/:name', async (c) => {
         </ol>
         <form method="post" action={`${base}/media/add`} enctype="multipart/form-data" class="add upload">
           <label>
-            Upload a picture
-            <span class="hint">PNG, JPEG, WebP, GIF, AVIF, max. 10 MB</span>
-            <input type="file" name="file" accept={IMAGE_TYPES.join(',')} required />
+            Upload a picture or a page
+            <span class="hint">PNG, JPEG, WebP, GIF, AVIF, or an HTML page such as a circuit view; max. 10 MB</span>
+            <input type="file" name="file" accept={[...IMAGE_TYPES, ...PAGE_TYPES, '.html'].join(',')} required />
           </label>
           <label>
             Alt text
@@ -326,13 +332,17 @@ admin.post('/:name/media/add', async (c) => {
   if (private_(alt) || private_(link)) return back(c, r.name, 'screenshots', REFUSED)
   let item: Media
   if (file instanceof File && file.size > 0) {
-    if (!IMAGE_TYPES.includes(file.type)) return back(c, r.name, 'screenshots', 'Not added: that file is not a PNG, JPEG, WebP, GIF or AVIF picture.')
-    if (file.size > MAX_UPLOAD) return back(c, r.name, 'screenshots', 'Not added: pictures can be up to 10 MB.')
+    const page = PAGE_TYPES.includes(file.type) || /\.html?$/i.test(file.name)
+    if (!page && !IMAGE_TYPES.includes(file.type))
+      return back(c, r.name, 'screenshots', 'Not added: that file is not a PNG, JPEG, WebP, GIF or AVIF picture, or an HTML page.')
+    if (file.size > MAX_UPLOAD) return back(c, r.name, 'screenshots', 'Not added: files can be up to 10 MB.')
+    // a page is checked for email addresses (numbers in a data page look too much like phone numbers to judge)
+    if (page && EMAIL.test(await file.text())) return back(c, r.name, 'screenshots', 'Not added: that page contains an email address.')
     // named by time in base 36 and a few random letters: no long run of digits, which would read as a phone number
     const stamp = Date.now().toString(36) + [...crypto.getRandomValues(new Uint8Array(4))].map((b) => String.fromCharCode(97 + (b % 26))).join('')
     const key = `${slug(r.name)}/${stamp}-${slug(file.name)}`
-    await c.env.MEDIA.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } })
-    item = { src: `/media/${key}`, alt }
+    await c.env.MEDIA.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: page ? 'text/html; charset=utf-8' : file.type } })
+    item = page ? { embed: `/media/${key}`, alt } : { src: `/media/${key}`, alt }
   } else if (link) {
     let url: URL
     try {
@@ -364,7 +374,8 @@ admin.post('/:name/media/:i{[0-9]+}/:op{alt|up|down|remove}', async (c) => {
     media[i] = { ...media[i], alt }
   } else if (op === 'remove') {
     const [gone] = media.splice(i, 1)
-    if ('src' in gone && gone.src.startsWith('/media/')) await c.env.MEDIA.delete(gone.src.slice('/media/'.length))
+    const stored = 'src' in gone ? gone.src : 'embed' in gone ? gone.embed : ''
+    if (stored.startsWith('/media/')) await c.env.MEDIA.delete(stored.slice('/media/'.length))
   } else {
     const j = op === 'up' ? i - 1 : i + 1
     if (j < 0 || j >= media.length) return back(c, r.name, 'screenshots')

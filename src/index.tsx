@@ -57,15 +57,15 @@ app.get('/resume.pdf', async (c) => {
 
 app.route('/admin', admin)
 
-// Pictures uploaded in /admin, kept in R2.
+// Pictures and pages uploaded in /admin, kept in R2.
 app.get('/media/:key{.+}', async (c) => {
   const obj = await c.env.MEDIA.get(c.req.param('key'))
   if (!obj) return c.notFound()
-  return c.body(obj.body, 200, {
-    'content-type': obj.httpMetadata?.contentType ?? 'application/octet-stream',
-    'cache-control': 'public, max-age=86400',
-    etag: obj.httpEtag,
-  })
+  const type = obj.httpMetadata?.contentType ?? 'application/octet-stream'
+  const headers: Record<string, string> = { 'content-type': type, 'cache-control': 'public, max-age=86400', etag: obj.httpEtag, 'x-content-type-options': 'nosniff' }
+  // an uploaded page runs sealed: no origin of its own, so its script can reach neither this site nor its sign-in
+  if (type.startsWith('text/html')) headers['content-security-policy'] = 'sandbox allow-scripts allow-popups; frame-ancestors \'self\''
+  return c.body(obj.body, 200, headers)
 })
 
 app.get('/robots.txt', (c) => c.text(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${person.origin}/sitemap.xml\n`))

@@ -16,6 +16,8 @@ type Props = {
   children?: Child
 }
 
+const THEME = `try{var t=localStorage.getItem('mutantcacti-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`
+
 export const Layout = ({ title, description, path, home, sheet, open, head, children }: Props) => {
   const url = site.origin + path
   return (
@@ -24,6 +26,8 @@ export const Layout = ({ title, description, path, home, sheet, open, head, chil
       <html lang="en-GB">
         <head>
           <meta charset="utf-8" />
+          {/* the light/dark choice, if one was made, applied before the first paint so the page never flashes */}
+          <script>{raw(THEME)}</script>
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title>{title}</title>
           <meta name="description" content={description} />
@@ -61,6 +65,9 @@ export const Layout = ({ title, description, path, home, sheet, open, head, chil
                   </a>
                 </p>
               )}
+              <button class="theme" type="button" id="theme" hidden>
+                Dark
+              </button>
               <a class="open" href="/resume">
                 Résumé
               </a>

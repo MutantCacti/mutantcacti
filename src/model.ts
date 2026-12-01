@@ -1,6 +1,6 @@
 // Joins the database (what I write) with GitHub (what GitHub says) into the refs the pages draw.
 
-import type { Media, Tables } from './stores/db'
+import { pictures, type Media, type Tables } from './stores/db'
 import type { GitHub } from './stores/github'
 
 export type Ref = {
@@ -94,5 +94,5 @@ export const when = (r: Ref) => [r.private ? 'Private' : '', month(r.pushed)].fi
 // Only projects with a picture, so the strip never shows empty frames; never one hidden under a private parent.
 export function recommend(site: Site, r: Ref, n = 4): Ref[] {
   const pool = [...(r.up && !r.up.private ? r.up.down : []), ...site.top, ...site.list, ...site.rest]
-  return [...new Set(pool)].filter((x) => x !== r && x !== r.up && !x.hidden && x.shots.length > 0).slice(0, n)
+  return [...new Set(pool)].filter((x) => x !== r && x !== r.up && !x.hidden && pictures(x.shots).length > 0).slice(0, n)
 }

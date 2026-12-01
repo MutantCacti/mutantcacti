@@ -1,3 +1,24 @@
+// The light/dark switch: follows the system until pressed; the choice is remembered (see the script in <head>).
+const theme = document.getElementById('theme')
+if (theme) {
+  const dark = () => (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark'
+  const label = () => {
+    theme.textContent = dark() ? 'Light' : 'Dark'
+    theme.setAttribute('aria-label', dark() ? 'Switch to light mode' : 'Switch to dark mode')
+  }
+  theme.hidden = false
+  label()
+  theme.addEventListener('click', () => {
+    const next = dark() ? 'light' : 'dark'
+    document.documentElement.dataset.theme = next
+    try {
+      localStorage.setItem('mutantcacti-theme', next)
+    } catch (e) {}
+    label()
+  })
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', label)
+}
+
 // The only script on public pages. Without it: the Résumé link goes to /resume, which is the home page served with
 // the résumé already open, and Close (a dialog form) shuts it. With it: the résumé opens over whatever page you are
 // on, Close and Download PDF sit where the Résumé link was, the address reads /resume while it is open, and Close or

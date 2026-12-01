@@ -15,10 +15,8 @@ const Me = ({ bio }: { bio: string }) => {
   return (
     <section class="me" aria-label="About">
       <a class="photo" id="about" href={site.about}>
-        <picture>
-          <source srcset="/img/me-dark.webp" media="(prefers-color-scheme: dark)" />
-          <img src="/img/me-light.webp" alt={site.name} width="240" height="240" />
-        </picture>
+        <img class="for-light" src="/img/me-light.webp" alt={site.name} width="240" height="240" />
+        <img class="for-dark" src="/img/me-dark.webp" alt={site.name} width="240" height="240" />
       </a>
       <dl id="me">
         <dt>Name</dt>

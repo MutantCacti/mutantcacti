@@ -1,6 +1,12 @@
 // The site's own data: the three tables in migrations/0001_init.sql, loaded whole (they are small).
 
-export type Media = { src: string; alt: string } | { youtube: string; alt: string }
+// A picture, a YouTube video, or an interactive page (an HTML file uploaded in /admin, shown in a sealed frame).
+export type Media = { src: string; alt: string } | { youtube: string; alt: string } | { embed: string; alt: string }
+
+// What can stand for a ref in a strip of pictures: a picture or a video's still, never an interactive page.
+export const still = (m: Media): string | null =>
+  'src' in m ? m.src : 'youtube' in m ? `https://i.ytimg.com/vi/${m.youtube}/hqdefault.jpg` : null
+export const pictures = (media: Media[]) => media.filter((m) => still(m) !== null)
 
 // The fields of a ref that /admin can edit and tick.
 export const FIELDS = ['title', 'notes', 'screenshots'] as const
