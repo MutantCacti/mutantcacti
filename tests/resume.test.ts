@@ -63,8 +63,23 @@ test('render keeps the shape: name, contact links, sections, entries with dates,
 
 test('the check recognises each kind on its own', () => {
   for (const s of ['+44 7700 900123', '07700 900 456', '(0131) 496-0000', '0044 20 7946 0958', '7700900123',
-    'a.b@c.io', 'someone@example.org', 'EH1 1AA', 'KY16 9ZZ', 'SW1A 1AA'])
+    '(65) 9123 4567', '9123 4567', 'a.b@c.io', 'someone@example.org', 'EH1 1AA', 'KY16 9ZZ', 'SW1A 1AA', 'ky16 9aj',
+    '12 North Street, St Andrews, Fife', '158 Lamond Drive'])
     assert.ok(private_(s), `${s} was not recognised`)
+})
+
+test('and lets ordinary writing through: dates, times, links, ranges, measurements', () => {
+  for (const s of ['updated 2026-11-30 12:00', 'https://example.com/1234567890123', 'SEPTEMBER 2025 – PRESENT', '2025-2026',
+    '269 to 0.18 µW', '~1,500 times', '41/45 IB', 'STM32U microcontrollers', '100% on 10+ seeds', '6-bit parity and 11-bit MUX',
+    '£170 sponsored prize pool', 'aged 16-18', 'icpc-2026', 'St Andrews Game Jam'])
+    assert.ok(!private_(s), `${s} was taken for private`)
+})
+
+test('links other than web links and site links show as plain text', () => {
+  const html = render('# Name\n\n[click](javascript:alert(1)) [data](data:text/html,x) [ok](https://example.com) [here](/shelf)')
+  assert.ok(!/javascript:|data:/.test(html))
+  assert.match(html, /<a href="https:\/\/example.com">ok<\/a>/)
+  assert.match(html, /<a href="\/shelf">here<\/a>/)
 })
 
 test('the copy of the résumé kept in the repository holds no email, phone number or postcode', () => {

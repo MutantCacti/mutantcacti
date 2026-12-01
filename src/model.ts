@@ -15,6 +15,7 @@ export type Ref = {
   pic: string // an organisation's picture
   up: Ref | null // the first parent that is not home
   down: Ref[]
+  hidden: boolean // listed only under a private parent, which shows no children: kept out of the sitemap and suggestions
 }
 
 export type Site = {
@@ -45,6 +46,7 @@ export function build(t: Tables, gh: GitHub): Site {
       pic: live.avatar ?? '',
       up: null,
       down: [],
+      hidden: false,
     }
     byId.set(row.id, r)
     refs.set(r.name, r)
@@ -62,6 +64,10 @@ export function build(t: Tables, gh: GitHub): Site {
     const first = ups.map((u) => byId.get(u)).find((u) => u && u.name !== HOME)
     if (r && first) r.up = first
   }
+  // a ref whose every parent is private is shown nowhere: a private ref lists no children
+  const parents = new Map<Ref, Ref[]>()
+  for (const r of byId.values()) for (const k of r.down) if (r.name !== HOME) parents.set(k, [...(parents.get(k) ?? []), r])
+  for (const [k, ps] of parents) if (ps.every((p) => p.private)) k.hidden = true
   const order = home?.down ?? []
   const inOrder = new Set(order)
   // Ties keep the database's order, so the page is the same on every load.
@@ -85,7 +91,8 @@ export const note = (r: Ref) => r.notes || r.description
 export const when = (r: Ref) => [r.private ? 'Private' : '', month(r.pushed)].filter(Boolean).join(' · ')
 
 // Recommendations at the foot of a ref's page: siblings first, then home's order, then the newest of the rest.
+// Only projects with a picture, so the strip never shows empty frames; never one hidden under a private parent.
 export function recommend(site: Site, r: Ref, n = 4): Ref[] {
-  const pool = [...(r.up ? r.up.down : []), ...site.top, ...site.list, ...site.rest]
-  return [...new Set(pool)].filter((x) => x !== r && x !== r.up).slice(0, n)
+  const pool = [...(r.up && !r.up.private ? r.up.down : []), ...site.top, ...site.list, ...site.rest]
+  return [...new Set(pool)].filter((x) => x !== r && x !== r.up && !x.hidden && x.shots.length > 0).slice(0, n)
 }

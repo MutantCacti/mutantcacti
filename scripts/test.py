@@ -33,10 +33,17 @@ VIEWS = [("desktop", 1200, 900), ("phone", 400, 860)]
 SCHEMES = ["light", "dark"]
 PRIVATE = ["nand-evolver", "gamejam"]       # private in the fixture; their GitHub links must never appear
 
-# The same three patterns as src/stores/resume-parse.ts.
+# The same patterns as src/stores/resume-parse.ts.
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
-PHONE = re.compile(r"(?:\+|(?<![\d.,])0)(?:[\s().-]*\d){8,}|(?<!\d)(?:\d[\s.-]?){10,}")
-POSTCODE = re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b")
+PHONE = re.compile("|".join([
+    r"(?:\+|(?<![\d.,])0)(?:[\s().-]*\d){8,}",
+    r"\(\d{1,5}\)\s*\d{3,4}[\s.-]?\d{3,4}",
+    r"(?<![\d.,:/-])(?!(?:19|20)\d\d[\s.-](?:19|20)\d\d)\d{4}[\s.-]\d{4}(?![\d.,:/-])",
+    r"(?<!\d)(?:\d[\s.-]?){10,}",
+]))
+POSTCODE = re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b", re.I)
+ADDRESS = re.compile(r"\b\d{1,4}[A-Za-z]?,?\s+(?:[A-Z][a-z'’]+\s+){1,3}(?:Street|St|Road|Rd|Drive|Dr|Avenue|Ave|Lane|Ln|Place|Pl|Crescent|Cres|Court|Ct|Terrace|Gardens|Way|Close|Square|Sq|Wynd|Row|Walk|Park|Hill|Grove|Mews)\b")
+NOT_PHONES = re.compile(r"\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?\b|https?://\S+")
 # The one address the site shows on purpose: in the profile beside the emblem (src/site.ts). Never in the résumé.
 PROFILE_EMAIL = "mutantcacti@gmail.com"
 RESUME_DOC = "1e8cOt9UXZnNmj4_GXbxso5j6i0bwbrzC9m8USY-2_q0"
@@ -44,7 +51,7 @@ RESUME_DOC = "1e8cOt9UXZnNmj4_GXbxso5j6i0bwbrzC9m8USY-2_q0"
 
 def private_in(text, allow_profile=False):
     """Every email address, phone number and postcode in text."""
-    found = PHONE.findall(text) + POSTCODE.findall(text)
+    found = PHONE.findall(NOT_PHONES.sub(" ", text)) + POSTCODE.findall(text) + ADDRESS.findall(text)
     found += [e for e in EMAIL.findall(text) if not (allow_profile and e == PROFILE_EMAIL)]
     return found
 
@@ -235,16 +242,53 @@ def pages():
         words = "".join(page.extract_text() for page in PdfReader(io.BytesIO(body)).pages)
         c.check(not private_in(words), f"/resume.pdf has no email or phone number: {private_in(words)[:3]}")
         c.check("EDUCATION" in words and "Download PDF" not in words, "/resume.pdf holds the résumé and not the button")
-        page = b.new_page(viewport={"width": 400, "height": 860})
-        for path, where in [("/resume", "on /resume"), ("/", "in the sheet over the home page")]:
-            page.goto(BASE + path, wait_until="networkidle")
-            if path == "/":
-                page.click("nav .open")
-            link = page.locator(".cv .download").first
-            c.check(link.is_visible() and link.get_attribute("href") == "/resume.pdf", f"Download PDF is shown {where}")
-            box = link.bounding_box()
-            c.check(box and box["y"] < 300, f"Download PDF is near the top {where}")
+        # the résumé: Download PDF sits just left of Close, the same kind of link; the sheet starts with the name
+        for w in (400, 1200):
+            page = b.new_page(viewport={"width": w, "height": 860})
+            for path, where in [("/resume", f"on /resume ({w})"), ("/shelf", f"over /shelf ({w})")]:
+                page.goto(BASE + path, wait_until="networkidle")
+                if path != "/resume":
+                    page.click("nav .open")
+                c.check(page.evaluate("document.getElementById('cv').matches(':modal')"), f"the résumé is open full screen {where}")
+                pdf_link, close = page.locator(".cv .tools a.shut"), page.locator("#shut")
+                c.check(pdf_link.is_visible() and pdf_link.get_attribute("href") == "/resume.pdf", f"Download PDF is shown {where}")
+                a, z = pdf_link.bounding_box(), close.bounding_box()
+                c.check(a and z and abs(a["y"] - z["y"]) < 2 and 0 < z["x"] - (a["x"] + a["width"]) < 40, f"Download PDF is just left of Close {where}")
+                style = "e => [getComputedStyle(e).fontFamily, getComputedStyle(e).fontSize, getComputedStyle(e).color]"
+                c.check(pdf_link.evaluate(style) == close.evaluate(style), f"Download PDF looks like Close {where}")
+                first = page.evaluate("document.querySelector('#cv .sheet').firstElementChild.id")
+                c.check(first == "cv-name", f"the sheet starts with the name {where}")
+                page.click("#shut")
+                expected = "/" if path == "/resume" else path
+                try:
+                    page.wait_for_function(f"!document.getElementById('cv').open && location.pathname == {json.dumps(expected)}", timeout=3000)
+                    ok = True
+                except Exception:
+                    ok = False
+                c.check(ok, f"Close leaves the visitor on {expected} {where} (at {page.evaluate('location.pathname')})")
+            page.close()
+        # opening it changes the address, and Back closes it
+        page = b.new_page(viewport={"width": 1200, "height": 860})
+        page.goto(BASE + "/shelf", wait_until="networkidle")
+        page.click("nav .open")
+        c.check(page.evaluate("location.pathname") == "/resume", "the address reads /resume while it is open")
+        page.go_back()
+        page.wait_for_function("!document.getElementById('cv').open")
+        c.check(page.evaluate("location.pathname") == "/shelf", "Back closes it and returns to the page")
+        # the sky fills the window on a short page, with no frame
+        page.goto(BASE + "/nand-evolver", wait_until="networkidle")
+        c.check(page.evaluate("document.body.getBoundingClientRect().height >= innerHeight && getComputedStyle(document.body).marginTop == '0px'"),
+                "the background fills the window on a short page")
+        # suggestions at the foot of a page all have pictures
+        c.check(page.evaluate("[...document.querySelectorAll('.recs .rec')].every(a => a.querySelector('img'))"), "every suggestion has a picture")
         page.close()
+        # without JavaScript, /resume is the home page with the résumé open, and Close shuts it
+        plain = b.new_page(java_script_enabled=False, viewport={"width": 1200, "height": 860})
+        plain.goto(BASE + "/resume", wait_until="networkidle")
+        c.check(plain.locator("#cv .sheet h2#cv-name").is_visible() and plain.locator("#top").count() == 1, "without JavaScript /resume shows the résumé over the home page")
+        plain.click("#shut")
+        c.check(not plain.evaluate("document.getElementById('cv').open"), "and Close shuts it")
+        plain.close()
         res = urllib.request.Request(BASE + "/no-such-page")
         try:
             urllib.request.urlopen(res)
@@ -373,6 +417,8 @@ def admin():
         c.check(page.evaluate("window.marker") == 1, "saving does not reload the page")
         c.check(abs(page.evaluate("scrollY") - y) < 2, f"saving does not move the page ({y} to {page.evaluate('scrollY')})")
         c.check("ticked" in page.locator("#field-screenshots .flash").inner_text(), "the note shows beside the buttons that saved")
+        c.check(post("/admin/shelf/media/0/remove", {"was": "/shots/not-this-one.webp"}) in (200, 303)
+                and page.goto(BASE + "/admin/shelf") and page.locator(".media li").count() >= 1, "a button from an out-of-date page changes nothing")
         c.check(not errors, f"no script errors in /admin: {errors[:3]}")
         # without JavaScript the forms still work, and come back to the same section
         plain = b.new_page(java_script_enabled=False, viewport={"width": 1200, "height": 500})

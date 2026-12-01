@@ -130,6 +130,9 @@ const TickForm = ({ row, field }: { row: Row; field: Field }) => (
   </form>
 )
 
+// what identifies a media item, so a button pressed in an out-of-date tab cannot act on a different one
+const mediaKey = (m: Media) => ('src' in m ? m.src : 'youtube:' + m.youtube)
+
 const still = (m: Media) => ('src' in m ? m.src : `https://i.ytimg.com/vi/${m.youtube}/hqdefault.jpg`)
 
 admin.get('/:name', async (c) => {
@@ -193,6 +196,7 @@ admin.get('/:name', async (c) => {
             <li>
               <img src={still(m)} alt="" />
               <form method="post" action={`${base}/media/${i}/alt`} class="alt">
+                  <input type="hidden" name="was" value={mediaKey(m)} />
                 <label>
                   Alt text
                   <input name="alt" value={m.alt} required />
@@ -201,16 +205,19 @@ admin.get('/:name', async (c) => {
               </form>
               <span class="moves">
                 <form method="post" action={`${base}/media/${i}/up`}>
+                  <input type="hidden" name="was" value={mediaKey(m)} />
                   <button type="submit" disabled={i === 0}>
                     Up
                   </button>
                 </form>
                 <form method="post" action={`${base}/media/${i}/down`}>
+                  <input type="hidden" name="was" value={mediaKey(m)} />
                   <button type="submit" disabled={i === r.screenshots.length - 1}>
                     Down
                   </button>
                 </form>
                 <form method="post" action={`${base}/media/${i}/remove`}>
+                  <input type="hidden" name="was" value={mediaKey(m)} />
                   <button type="submit">Remove</button>
                 </form>
               </span>
@@ -314,9 +321,11 @@ admin.post('/:name/media/:i{[0-9]+}/:op{alt|up|down|remove}', async (c) => {
   const i = Number(c.req.param('i'))
   const op = c.req.param('op')
   const media = [...r.screenshots]
-  if (i >= media.length) return back(c, r.name, 'screenshots', 'That item is gone; the page was out of date.')
+  const body = await c.req.parseBody()
+  if (i >= media.length || String(body.was ?? '') !== mediaKey(media[i]))
+    return back(c, r.name, 'screenshots', 'Nothing changed: the media list had changed since this page was loaded.')
   if (op === 'alt') {
-    const alt = String((await c.req.parseBody()).alt ?? '').trim()
+    const alt = String(body.alt ?? '').trim()
     if (!alt) return back(c, r.name, 'screenshots', 'Not saved: alt text cannot be empty.')
     if (private_(alt)) return back(c, r.name, 'screenshots', REFUSED)
     media[i] = { ...media[i], alt }

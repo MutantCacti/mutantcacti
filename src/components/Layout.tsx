@@ -1,5 +1,5 @@
 // Every page: head (title, description, canonical, social cards), the nav, the page, and the résumé sheet.
-// The résumé is a real page at /resume; on other pages the nav link opens the same text full screen instead.
+// /resume is the home page with the résumé already open over it; Close leaves the visitor on the site.
 
 import { raw } from 'hono/html'
 import type { Child } from 'hono/jsx'
@@ -10,12 +10,13 @@ type Props = {
   description: string
   path: string
   home?: boolean // the wordmark is the page's h1 only on the home page
-  sheet?: string // the résumé, as HTML, shown full screen over the page; absent on /resume itself
+  sheet?: string // the résumé, as HTML, shown full screen over the page when Résumé is pressed
+  open?: boolean // /resume: the same page, served with the résumé already open over it
   head?: Child
   children?: Child
 }
 
-export const Layout = ({ title, description, path, home, sheet, head, children }: Props) => {
+export const Layout = ({ title, description, path, home, sheet, open, head, children }: Props) => {
   const url = site.origin + path
   return (
     <>
@@ -67,13 +68,20 @@ export const Layout = ({ title, description, path, home, sheet, head, children }
             {children}
           </div>
           {sheet && (
-            <dialog class="cv" id="cv" aria-labelledby="cv-name">
-              <form method="dialog">
+            <dialog class="cv" id="cv" aria-labelledby="cv-name" {...(open ? { open: true } : {})}>
+              {/* Close sits where Résumé was, so the same spot opens and closes; Download PDF is beside it, the same kind of link */}
+              <form method="dialog" class="tools" id="tools">
+                <a class="shut" href="/resume.pdf" download="Maxence-Morel-Dierckx-resume.pdf">
+                  Download PDF
+                </a>
                 <button class="shut" id="shut">
                   Close
                 </button>
               </form>
-              <div class="sheet">{raw(sheet)}</div>
+              {/* focus starts on the résumé itself, not on its first link, so opening it shows no focus ring */}
+              <div class="sheet" tabindex={-1} autofocus>
+                {raw(sheet)}
+              </div>
             </dialog>
           )}
           <script src="/site.js" defer></script>

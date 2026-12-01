@@ -1,15 +1,34 @@
 // Turns the résumé's Google Doc (exported as Markdown) into the HTML the site shows.
-// No email address, phone number or postcode ever leaves this file: a line holding one is dropped whole,
+// No email address, phone number, postcode or street address ever leaves this file: a line holding one is dropped whole,
 // before anything is rendered, cached or shown, and the result is checked again at the end.
 // Plain TypeScript with no imports, so tests can run it directly with `node --test`.
 
 export const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/
-// A + or a leading 0 followed by eight or more digits, or ten digits in a row, with spaces, dots, dashes or brackets between.
-export const PHONE = /(?:\+|(?<![\d.,])0)(?:[\s().-]*\d){8,}|(?<!\d)(?:\d[\s.-]?){10,}/
-// A UK postcode, which only appears beside a home address.
-export const POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/
+// Phone numbers, in the shapes they are written in (examples are in tests/resume.test.ts, not here, so this
+// file never holds anything that looks like one):
+//  a + or a leading 0 and eight or more digits, with spaces, dots, dashes or brackets between;
+//  a bracketed country or area code and then the number;
+//  two groups of four digits, unless both are years (a range of years);
+//  ten or more digits in a row with spaces, dots or dashes between.
+export const PHONE = new RegExp(
+  [
+    String.raw`(?:\+|(?<![\d.,])0)(?:[\s().-]*\d){8,}`,
+    String.raw`\(\d{1,5}\)\s*\d{3,4}[\s.-]?\d{3,4}`,
+    String.raw`(?<![\d.,:/-])(?!(?:19|20)\d\d[\s.-](?:19|20)\d\d)\d{4}[\s.-]\d{4}(?![\d.,:/-])`,
+    String.raw`(?<!\d)(?:\d[\s.-]?){10,}`,
+  ].join('|'),
+)
+// A UK postcode, in capitals or not.
+export const POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i
+// A street address: a house number, one to three capitalised words, and a kind of street.
+export const ADDRESS =
+  /\b\d{1,4}[A-Za-z]?,?\s+(?:[A-Z][a-z'’]+\s+){1,3}(?:Street|St|Road|Rd|Drive|Dr|Avenue|Ave|Lane|Ln|Place|Pl|Crescent|Cres|Court|Ct|Terrace|Gardens|Way|Close|Square|Sq|Wynd|Row|Walk|Park|Hill|Grove|Mews)\b/
 
-export const private_ = (text: string) => EMAIL.test(text) || PHONE.test(text) || POSTCODE.test(text)
+// Dates and times ("2026-11-30 12:00") and web addresses are not phone numbers, so they are set aside first.
+const NOT_PHONES = /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?\b|https?:\/\/\S+/g
+
+export const private_ = (text: string) =>
+  EMAIL.test(text) || PHONE.test(text.replace(NOT_PHONES, ' ')) || POSTCODE.test(text) || ADDRESS.test(text)
 
 // Phrases in the résumé that become links to their project's page on this site.
 export const LINKS: [string, string][] = [
@@ -35,12 +54,14 @@ export function clean(markdown: string): string {
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const unescapeMd = (s: string) => s.replace(/\\([\\`*_{}[\]()#+\-.!~>|])/g, '$1')
 const secure = (url: string) => url.replace(/^http:\/\//, 'https://')
+// only web links and links within this site; anything else (javascript:, data:, mailto:) shows as plain text
+const safe = (url: string) => /^(https?:\/\/|\/(?!\/))/i.test(url)
 
 function inline(source: string): string {
   const links: string[] = []
   let s = source.replace(/`/g, '')
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, url: string) => {
-    links.push(`<a href="${escape(secure(url))}">${escape(unescapeMd(label))}</a>`)
+    links.push(safe(url) ? `<a href="${escape(secure(url))}">${escape(unescapeMd(label))}</a>` : escape(unescapeMd(label)))
     return `\u0000${links.length - 1}\u0000`
   })
   s = escape(unescapeMd(s))
@@ -80,8 +101,6 @@ export function render(markdown: string, opts: { page?: boolean } = {}): string 
     const cls = !seenSection && line.includes('•') ? ' class="contact"' : /^Research interests/.test(line) ? ' class="lead"' : ''
     out.push(`<p${cls}>${inline(line)}</p>`)
   }
-  // A clear way to keep a copy, beside the name. It is not part of the printed PDF (hidden there by site.css).
-  out.unshift('<p class="get"><a class="download" href="/resume.pdf" download="Maxence-Morel-Dierckx-resume.pdf">Download PDF</a></p>')
   let html = out.join('\n')
   for (const [phrase, href] of LINKS) {
     const at = html.indexOf(escape(phrase))

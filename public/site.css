@@ -1,5 +1,7 @@
 /* Fonts, served from this site (mc-art cuts them to the characters used). All three are under the SIL Open Font License. */
 @font-face { font-family:"Atkinson Hyperlegible Next"; src:url(/fonts/atkinson.woff2) format("woff2"); font-weight:400 700; font-display:swap; }
+/* Atkinson Hyperlegible draws 0 with a slash; in sentences and names the digits come from Noto Sans instead */
+@font-face { font-family:"Plain digits"; src:url(/fonts/noto-sans.woff2) format("woff2"); font-weight:400 600; unicode-range:U+30-39; font-display:swap; }
 @font-face { font-family:"Noto Sans"; src:url(/fonts/noto-sans.woff2) format("woff2"); font-weight:400 600; font-display:swap; }
 
 /* Layout: the page is a sky. Blue above, a warm horizon below, a sun by day and stars by night.
@@ -8,27 +10,28 @@
 :root {
   --sky:#91d5f9; --mid:#c9efff; --horizon:#fff4dd; --ink:#132c4b; --muted:#435d79; --line:#97c5de;
   --link:#006197; --coral:#e76250; --sun:#fddb72; --card:#f4fdff; --emblem:#006197; --eye:#fff6c9;
-  --glow:rgba(253,219,114,.85); --cloud:rgba(255,255,255,.55); --stars:none; --glass:rgba(244,253,255,.42); --rule:#6fb2dc;
-  --display:"Atkinson Hyperlegible Next","Segoe UI",Roboto,sans-serif;
+  --glow:rgba(253,219,114,.85); --moon:transparent; --dim:none; --cloud:rgba(255,255,255,.55); --stars:none; --glass:rgba(244,253,255,.42); --rule:#6fb2dc;
+  --display:"Plain digits","Atkinson Hyperlegible Next","Segoe UI",Roboto,sans-serif;
   --word:"Noto Sans","Segoe UI",Roboto,sans-serif;
-  --body:"Atkinson Hyperlegible Next","Segoe UI",Roboto,sans-serif;
+  --body:"Plain digits","Atkinson Hyperlegible Next","Segoe UI",Roboto,sans-serif;
   --mono:"Noto Sans","Segoe UI",Roboto,sans-serif;   /* dates and figures: Noto Sans with even-width digits (see below) */
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --sky:#0b142f; --mid:#1f1c3d; --horizon:#492746; --ink:#e1f2f9; --muted:#96b6ca; --line:#414468;
   --link:#41e2f4; --coral:#ff9685; --sun:#f4d576; --card:#242641; --emblem:#1dfbde; --eye:#f2fffb;
-  --glow:rgba(65,226,244,.16); --cloud:rgba(255,255,255,0); --stars:url(/art/stars.png); --glass:rgba(36,38,65,.45); --rule:#4d5182; color-scheme: dark } }
+  --glow:rgba(238,234,214,.10); --moon:#e9e5d3; --dim:brightness(.82); --cloud:rgba(255,255,255,0); --stars:url(/art/stars.png); --glass:rgba(36,38,65,.45); --rule:#4d5182; color-scheme: dark } }
 :root[data-theme="dark"] {
   --sky:#0b142f; --mid:#1f1c3d; --horizon:#492746; --ink:#e1f2f9; --muted:#96b6ca; --line:#414468;
   --link:#41e2f4; --coral:#ff9685; --sun:#f4d576; --card:#242641; --emblem:#1dfbde; --eye:#f2fffb;
-  --glow:rgba(65,226,244,.16); --cloud:rgba(255,255,255,0); --stars:url(/art/stars.png); --glass:rgba(36,38,65,.45); --rule:#4d5182; color-scheme: dark }
+  --glow:rgba(238,234,214,.10); --moon:#e9e5d3; --dim:brightness(.82); --cloud:rgba(255,255,255,0); --stars:url(/art/stars.png); --glass:rgba(36,38,65,.45); --rule:#4d5182; color-scheme: dark }
 
 html { background:var(--sky); }
 /* the night sky has a sparse star tile, drawn with nearest-neighbour sampling */
 body::before { content:""; position:absolute; inset:0; pointer-events:none; image-rendering:pixelated;
   background:var(--stars) top center / 1200px 720px repeat-x; }
-body { color:var(--ink); font-family:var(--body); font-size:1.0625rem; line-height:1.5; min-height:100%; position:relative;
+body { color:var(--ink); font-family:var(--body); font-size:1.0625rem; line-height:1.5; margin:0; min-height:100vh; box-sizing:border-box; position:relative;
   background:
+    radial-gradient(circle at 76% 2.9rem, var(--moon) 0 .95rem, transparent 1.05rem),
     radial-gradient(circle at 88% 5.5rem, var(--glow) 0, transparent 8rem),
     radial-gradient(ellipse 16rem 2.6rem at 18% 3.5rem, var(--cloud) 0, transparent 70%),
     radial-gradient(ellipse 11rem 2rem at 30% 5rem, var(--cloud) 0, transparent 70%),
@@ -113,15 +116,21 @@ nav .brand a { display:inline-flex; align-items:center; gap:.6rem; }
   .photo { width:5rem; height:5rem; }
 }
 
-/* the résumé: a page of its own at /resume, and the same text full screen over any other page */
+/* the résumé: full screen over the page, opened by the Résumé link, or already open at /resume */
 nav .open { font:inherit; color:var(--link); background:none; border:0; padding:0; cursor:pointer; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px; }
 nav .open:focus-visible, .cv .shut:focus-visible { outline:3px solid var(--coral); outline-offset:3px; border-radius:3px; }
 dialog.cv { width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; border-radius:0;
   background:var(--card); color:var(--ink); overflow:auto; }
 .cv .sheet { max-width:50rem; margin:0 auto; padding:4rem max(16px, env(safe-area-inset-right, 0px)) 3rem max(16px, env(safe-area-inset-left, 0px)); font-size:.9375rem; line-height:1.45; }
 /* the script puts Close exactly where the Résumé button was, so the same spot opens and closes */
-.cv .shut { position:fixed; top:1.25rem; right:16px; font-family:var(--mono); font-size:.875rem; line-height:1.5; color:var(--link); background:var(--card); box-shadow:0 0 0 .4rem var(--card);
-  border:0; padding:0; cursor:pointer; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px; }
+/* Close and Download PDF: a pair of plain links where the Résumé link was (site.js lines them up exactly; without it,
+   these numbers put them in the same place) */
+.cv .tools { position:fixed; top:1.4rem; right:max(16px, calc((100vw - 62rem) / 2)); z-index:2; margin:0; display:flex; align-items:baseline; gap:1.5rem;
+  background:var(--card); box-shadow:0 0 0 .4rem var(--card); }
+.cv .sheet:focus { outline:none; }
+.cv .shut { font-family:var(--mono); font-size:.875rem; line-height:1.5; color:var(--link); background:none; border:0; padding:0; cursor:pointer;
+  text-align:left; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px; }
+dialog.cv[open] { position:fixed; inset:0; z-index:10; }
 .cv h1, .cv h2 { font-family:var(--display); font-weight:700; font-size:1.75rem; margin:0 0 .4rem; }
 .cv .contact { margin:0 0 .2rem; overflow-wrap:anywhere; }
 .cv .lead { margin:.9rem 0 0; }
@@ -162,17 +171,10 @@ dialog.cv { width:100vw; height:100dvh; max-width:none; max-height:none; margin:
 .gallery .video { display:block; width:100%; aspect-ratio:16 / 9; border:0; border-radius:2px; }
 
 
-/* Download PDF: above the résumé's name, large enough to find at a glance */
-.cv .get { margin:0 0 1rem; }
-.cv .download { display:inline-block; font-family:var(--body); font-weight:700; font-size:1rem; line-height:1.2; color:var(--ink);
-  background:var(--glass); border-top:3px solid var(--rule); border-radius:2px; padding:.55rem 1rem; text-decoration:none; }
-.cv .download:hover { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px; }
-.cv .download:focus-visible { outline:3px solid var(--coral); outline-offset:3px; }
-
 /* the printed résumé (/resume.pdf, and printing /resume): white paper, dark ink, no sky, no buttons */
 @media print {
   html, body { background:#fff !important; }
-  body::before, nav, .cv .get, dialog .shut { display:none !important; }
+  body::before, nav, .cv .tools { display:none !important; }
   body { padding:0; color:#132c4b; }
   .cv-page { border:0; background:#fff; }
   .cv-page .sheet { padding:0; max-width:none; }
@@ -181,7 +183,6 @@ body.print { background:#fff; padding:0; margin:0; }
 body.print::before { display:none; }
 body.print .cv-page { border:0; background:#fff; }
 body.print .cv-page .sheet { padding:0; max-width:none; }
-body.print .cv .get { display:none; }
 
 /* /admin: plain forms on the same sheets as the rest of the site */
 .admin h2 { font-family:var(--display); font-weight:700; font-size:1.25rem; margin:0 0 .5rem; }
@@ -210,3 +211,7 @@ body.print .cv .get { display:none; }
 .admin .moves form { flex:none; }
 
 .hide { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+/* dark mode: light screenshots are dimmed a little and edged, so they sit in the card instead of glaring */
+.shot img, .gallery img, .rec img, .hero img { filter:var(--dim); }
+.shot, .gallery img, .rec img { outline:1px solid var(--line); outline-offset:-1px; }

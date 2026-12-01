@@ -10,7 +10,6 @@ const Me = ({ bio }: { bio: string }) => {
   const fields: [string, string, string?][] = [
     ['Bio', bio, 'bio'],
     ['Age', site.age],
-    ['Email', site.email, 'sel'],
     ['Research interests', site.interests],
   ]
   return (
@@ -31,6 +30,10 @@ const Me = ({ bio }: { bio: string }) => {
               <dd class={cls}>{value}</dd>
             </>
           ))}
+        <dt>Email</dt>
+        <dd class="sel">
+          <a href={'mailto:' + site.email}>{site.email}</a>
+        </dd>
         {site.links.length > 0 && (
           <>
             <dt>Links</dt>
@@ -58,13 +61,14 @@ const person = () =>
     sameAs: ['https://github.com/MutantCacti', 'https://www.linkedin.com/in/moreldierckxm/'],
   }).replace(/</g, '\\u003c')
 
-export const Home = ({ s, cv }: { s: Site; cv: string }) => (
+export const Home = ({ s, cv, resume }: { s: Site; cv: string; resume?: boolean }) => (
   <Layout
-    title="mutantcacti"
-    description={site.description}
-    path="/"
+    title={resume ? `Résumé · ${site.name}` : 'mutantcacti'}
+    description={resume ? `The résumé of ${site.name}.` : site.description}
+    path={resume ? '/resume' : '/'}
     home
     sheet={cv}
+    open={resume}
     head={<script type="application/ld+json">{raw(person())}</script>}
   >
     <ul class="top" id="top" aria-label="Three projects">

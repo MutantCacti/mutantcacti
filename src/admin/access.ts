@@ -10,7 +10,7 @@ export type AccessConfig = {
 }
 
 type Jwk = JsonWebKey & { kid?: string }
-export type KeySource = (team: string) => Promise<Jwk[]>
+export type KeySource = (team: string, fresh?: boolean) => Promise<Jwk[]>
 
 const b64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0))
 const json = (s: string) => JSON.parse(new TextDecoder().decode(b64url(s)))
@@ -18,8 +18,8 @@ const json = (s: string) => JSON.parse(new TextDecoder().decode(b64url(s)))
 let cached: { team: string; at: number; keys: Jwk[] } | null = null
 
 /** Access's public keys for the team, kept for an hour. */
-export const accessKeys: KeySource = async (team) => {
-  if (cached && cached.team === team && Date.now() - cached.at < 3_600_000) return cached.keys
+export const accessKeys: KeySource = async (team, fresh = false) => {
+  if (!fresh && cached && cached.team === team && Date.now() - cached.at < 3_600_000) return cached.keys
   const res = await fetch(`https://${team}.cloudflareaccess.com/cdn-cgi/access/certs`)
   if (!res.ok) throw new Error(`Access keys answered ${res.status}`)
   const keys = ((await res.json()) as { keys: Jwk[] }).keys
@@ -42,7 +42,8 @@ export async function verify(token: string | null | undefined, cfg: AccessConfig
     return { ok: false as const, why: 'not a token' }
   }
   if (header.alg !== 'RS256') return { ok: false as const, why: 'unexpected signature type' }
-  const jwk = (await keys(cfg.team)).find((k) => k.kid === header.kid)
+  // Access rotates its keys: a key we have not seen means fetch them again once, not an hour locked out
+  const jwk = (await keys(cfg.team)).find((k) => k.kid === header.kid) ?? (await keys(cfg.team, true)).find((k) => k.kid === header.kid)
   if (!jwk) return { ok: false as const, why: 'signed with an unknown key' }
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify'])
   const signed = new TextEncoder().encode(parts[0] + '.' + parts[1])

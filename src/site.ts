@@ -7,6 +7,9 @@ export const site = {
   email: 'mutantcacti@gmail.com',
   interests: '',
   about: '#', // the page that says more about me; not built yet
-  links: [['GitHub', 'https://github.com/MutantCacti']] as [string, string][],
+  links: [
+    ['GitHub', 'https://github.com/MutantCacti'],
+    ['LinkedIn', 'https://www.linkedin.com/in/moreldierckxm/'],
+  ] as [string, string][],
   description: 'Maxence Morel Dierckx, a computer science student at the University of St Andrews: projects and résumé.',
 }
