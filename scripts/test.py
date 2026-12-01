@@ -299,7 +299,8 @@ def pages():
         # the light/dark switch: flips the page, swaps the photo, and is remembered
         page = b.new_page(viewport={"width": 1200, "height": 860}, color_scheme="light")
         page.goto(BASE + "/", wait_until="networkidle")
-        c.check(page.locator("#theme").is_visible() and page.locator("#theme").inner_text() == "Dark", "the switch offers dark mode in light mode")
+        c.check(page.locator("#theme").is_visible() and page.locator("#theme").inner_text() == "Dark mode", "the switch offers dark mode in light mode")
+        c.check(page.locator("nav #theme").count() == 0 and page.locator("footer.foot #theme").count() == 1, "the switch sits at the foot of the page, not in the nav")
         page.click("#theme")
         c.check(page.evaluate("document.documentElement.dataset.theme") == "dark" and page.locator(".photo .for-dark").is_visible()
                 and not page.locator(".photo .for-light").is_visible(), "the switch turns the page dark and swaps the photo")

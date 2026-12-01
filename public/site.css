@@ -146,7 +146,7 @@ dialog.cv[open] { position:fixed; inset:0; z-index:10; }
 .cv h1, .cv h2 { font-family:var(--display); font-weight:700; font-size:1.75rem; margin:0 0 .4rem; }
 .cv .contact { margin:0 0 .2rem; overflow-wrap:anywhere; }
 .cv .lead { margin:.9rem 0 0; }
-.cv h3 { font-family:var(--display); font-weight:700; font-size:.875rem; letter-spacing:.08em; margin:1.4rem 0 .5rem; padding-bottom:.2rem; border-bottom:2px solid var(--rule); }
+.cv h3 { font-family:var(--display); font-weight:700; font-size:.875rem; letter-spacing:.08em; margin:1.4rem 0 .5rem; padding-bottom:.2rem; border-bottom:1px solid var(--line); }
 .cv .job { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 1rem; align-items:baseline; margin:.7rem 0 .15rem; }
 .cv .job b { font-weight:700; }
 .cv .job span { font-family:var(--mono); font-size:.8125rem; letter-spacing:.04em; color:var(--muted); white-space:nowrap; }
@@ -296,17 +296,19 @@ body.print .cv-page .sheet { padding:0; max-width:none; }
 
 /* buttons that press (after Kool Skools' "pressable"): a lift on hover, flat when pressed, and the bottom edge stays
    on one line so nothing around them moves. Only on real buttons, never on cards. */
-.admin button, .confirm button, .viewer button, .theme { --lift:3px; margin-bottom:var(--lift); box-shadow:0 var(--lift) 0 var(--press);
+.admin button, .confirm button, .viewer button { --lift:3px; margin-bottom:var(--lift); box-shadow:0 var(--lift) 0 var(--press);
   transition:translate 120ms ease-out, box-shadow 120ms ease-out; }
 @media (hover: hover) {
-  .admin button:not(:disabled):hover, .confirm button:hover, .viewer button:hover, .theme:hover { translate:0 -2px; box-shadow:0 calc(var(--lift) + 2px) 0 var(--press); }
+  .admin button:not(:disabled):hover, .confirm button:hover, .viewer button:hover { translate:0 -2px; box-shadow:0 calc(var(--lift) + 2px) 0 var(--press); }
 }
-.admin button:not(:disabled):active, .confirm button:active, .viewer button:active, .theme:active { translate:0 var(--lift); box-shadow:0 0 0 var(--press); transition-duration:50ms; }
+.admin button:not(:disabled):active, .confirm button:active, .viewer button:active { translate:0 var(--lift); box-shadow:0 0 0 var(--press); transition-duration:50ms; }
 .admin button:disabled { box-shadow:none; }
-@media (prefers-reduced-motion: reduce) { .admin button, .confirm button, .viewer button, .theme { transition:none; } }
+@media (prefers-reduced-motion: reduce) { .admin button, .confirm button, .viewer button { transition:none; } }
 
-/* the light/dark switch in the nav */
-.theme { font:inherit; font-size:.875rem; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:2px; padding:.2rem .6rem; cursor:pointer; }
+/* the light/dark switch: a quiet link at the foot of every page */
+.foot { display:flex; justify-content:flex-end; padding-top:.5rem; }
+.theme { font:inherit; font-size:.875rem; color:var(--muted); background:none; border:0; padding:0; cursor:pointer; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px; }
+.theme:hover { color:var(--ink); }
 .theme:focus-visible { outline:3px solid var(--coral); outline-offset:3px; }
 
 /* things drawn twice, once per theme (the photo): the system's choice, unless the switch says otherwise */

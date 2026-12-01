@@ -65,14 +65,17 @@ export const Layout = ({ title, description, path, home, sheet, open, head, chil
                   </a>
                 </p>
               )}
-              <button class="theme" type="button" id="theme" hidden>
-                Dark
-              </button>
               <a class="open" href="/resume">
                 Résumé
               </a>
             </nav>
             {children}
+            {/* out of the way at the foot of the page: switching light and dark is not something a visitor comes for */}
+            <footer class="foot">
+              <button class="theme" type="button" id="theme" hidden>
+                Dark mode
+              </button>
+            </footer>
           </div>
           {sheet && (
             <dialog class="cv" id="cv" aria-labelledby="cv-name" {...(open ? { open: true } : {})}>

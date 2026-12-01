@@ -3,7 +3,7 @@ const theme = document.getElementById('theme')
 if (theme) {
   const dark = () => (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark'
   const label = () => {
-    theme.textContent = dark() ? 'Light' : 'Dark'
+    theme.textContent = dark() ? 'Light mode' : 'Dark mode'
     theme.setAttribute('aria-label', dark() ? 'Switch to light mode' : 'Switch to dark mode')
   }
   theme.hidden = false
