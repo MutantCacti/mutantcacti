@@ -384,6 +384,8 @@ def admin():
         page.goto(BASE + "/shelf", wait_until="networkidle")
         c.check(page.locator("h1").inner_text() == "Shelf", "a saved title shows on the page")
         c.check("Sends a thing to me" in page.locator(".notes").inner_text(), "saved notes show on the page")
+        c.check(page.evaluate("!!(document.querySelector('#ref .notes').compareDocumentPosition(document.querySelector('#ref .gallery')) & Node.DOCUMENT_POSITION_FOLLOWING)"),
+                "notes come before the first picture")
         page.goto(BASE + "/", wait_until="networkidle")
         c.check("Sends a thing to me" in page.locator("#p-shelf").inner_text(), "notes replace GitHub's description on the home page")
 

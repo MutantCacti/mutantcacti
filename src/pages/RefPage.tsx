@@ -60,8 +60,8 @@ export const RefPage = ({ s, r, cv }: { s: Site; r: Ref; cv: string }) => (
           {r.url && <a href={r.url}>GitHub</a>}
         </p>
       )}
-      {r.shots.length > 0 && <Gallery r={r} />}
       {r.notes && <p class="notes">{r.notes}</p>}
+      {r.shots.length > 0 && <Gallery r={r} />}
       <Kids r={r} />
       <nav class="recs" aria-label="More projects">
         {recommend(s, r).map((x) => (
