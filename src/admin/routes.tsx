@@ -9,7 +9,7 @@ import { build, month, type Ref } from '../model'
 import { site } from '../site'
 import { FIELDS, load, setMedia, setText, setTick, type Field, type Media, type Row } from '../stores/db'
 import { github } from '../stores/github'
-import { EMAIL, private_ } from '../stores/resume-parse'
+import { EMAIL, findPrivate, private_ } from '../stores/resume-parse'
 import { verify } from './access'
 
 export type AdminEnv = {
@@ -29,7 +29,13 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'imag
 // an interactive page (a circuit view, say): stored as it is, served sealed (see /media in index.tsx)
 const PAGE_TYPES = ['text/html']
 const MAX_UPLOAD = 10 * 1024 * 1024
-const REFUSED = 'Not saved: it contains an email address, a phone number or a postcode.'
+// Refusing a save names what it found and where (by position, never the text itself, which would land in the
+// address bar and the logs); admin.js keeps the writing in the box and selects that part.
+const refusal = (found: { kind: string; at: number; length: number }) => ({
+  note: `Not saved: part of it looks like ${found.kind}. Your text is still in the box, with that part selected.`,
+  mark: `${found.at}-${found.length}`,
+})
+const REFUSED = 'Not saved: part of it looks like an email address, a phone number or an address. Your text is still in the box.'
 
 export const admin = new Hono<{ Bindings: AdminEnv }>()
 
@@ -56,8 +62,11 @@ async function everything(c: C) {
 }
 
 // Back to the same section, with the note shown inside it, so the page does not jump to the top.
-const back = (c: C, name: string, field: Field, note?: string) =>
-  c.redirect(`/admin/${encodeURIComponent(name)}?at=${field}${note ? '&note=' + encodeURIComponent(note) : ''}#field-${field}`, 303)
+const back = (c: C, name: string, field: Field, note?: string, mark?: string) =>
+  c.redirect(
+    `/admin/${encodeURIComponent(name)}?at=${field}${note ? '&note=' + encodeURIComponent(note) : ''}${mark ? '&mark=' + mark : ''}#field-${field}`,
+    303,
+  )
 
 async function row(c: C): Promise<Row | null> {
   const name = c.req.param('name')
@@ -149,7 +158,7 @@ admin.get('/:name', async (c) => {
   const at = c.req.query('at')
   const Flash = ({ field }: { field: Field }) =>
     note && at === field ? (
-      <p class="flash" role="status">
+      <p class="flash" role="status" data-refused={/^(Not saved|Not added|Nothing changed)\b/.test(note) ? 'yes' : undefined} data-mark={c.req.query('mark')}>
         {note}
       </p>
     ) : (
@@ -292,7 +301,11 @@ admin.post('/:name/:field{title|notes}', async (c) => {
   if (!r) return c.text('No such ref.', 404)
   const field = c.req.param('field') as 'title' | 'notes'
   const value = String((await c.req.parseBody()).value ?? '').trim()
-  if (private_(value)) return back(c, r.name, field, REFUSED)
+  const found = findPrivate(value)
+  if (found) {
+    const { note, mark } = refusal(found)
+    return back(c, r.name, field, note, mark)
+  }
   await setText(c.env.DB, r.name, field, value || null)
   return back(c, r.name, field, `${LABELS[field]} saved.`)
 })

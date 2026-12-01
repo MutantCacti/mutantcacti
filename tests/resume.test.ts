@@ -5,7 +5,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { clean, private_, render } from '../src/stores/resume-parse.ts'
+import { clean, findPrivate, private_, render } from '../src/stores/resume-parse.ts'
 
 const DOC = `# **Ada Example**
 
@@ -63,7 +63,7 @@ test('render keeps the shape: name, contact links, sections, entries with dates,
 
 test('the check recognises each kind on its own', () => {
   for (const s of ['+44 7700 900123', '07700 900 456', '(0131) 496-0000', '0044 20 7946 0958', '7700900123',
-    '(65) 9123 4567', '9123 4567', 'a.b@c.io', 'someone@example.org', 'EH1 1AA', 'KY16 9ZZ', 'SW1A 1AA', 'ky16 9aj',
+    '(65) 9123 4567', '9123 4567', 'a.b@c.io', 'someone@example.org', 'EH1 1AA', 'KY16 9ZZ', 'SW1A 1AA',
     '12 North Street, St Andrews, Fife', '158 Lamond Drive'])
     assert.ok(private_(s), `${s} was not recognised`)
 })
@@ -71,7 +71,8 @@ test('the check recognises each kind on its own', () => {
 test('and lets ordinary writing through: dates, times, links, ranges, measurements', () => {
   for (const s of ['updated 2026-11-30 12:00', 'https://example.com/1234567890123', 'SEPTEMBER 2025 – PRESENT', '2025-2026',
     '269 to 0.18 µW', '~1,500 times', '41/45 IB', 'STM32U microcontrollers', '100% on 10+ seeds', '6-bit parity and 11-bit MUX',
-    '£170 sponsored prize pool', 'aged 16-18', 'icpc-2026', 'St Andrews Game Jam'])
+    '£170 sponsored prize pool', 'aged 16-18', 'icpc-2026', 'St Andrews Game Jam',
+    'the 3 Step Way to evolve', 'a 2 Input Close gate', 'g1400 2nd run', 'in 4 Main Park scenes', 'xor6 1st try'])
     assert.ok(!private_(s), `${s} was taken for private`)
 })
 
@@ -86,4 +87,14 @@ test('the copy of the résumé kept in the repository holds no email, phone numb
   const md = fs.readFileSync(new URL('../src/stores/resume-fixture.md', import.meta.url), 'utf8')
   assert.ok(!private_(md))
   assert.equal(clean(md), md)
+})
+
+test('findPrivate says what it found and exactly where, so the editor can select it', () => {
+  const text = 'My notes. Reach me on +44 7700 900123 any time.'
+  const f = findPrivate(text)
+  assert.equal(f?.kind, 'a phone number')
+  assert.equal(text.slice(f!.at, f!.at + f!.length).trim(), '+44 7700 900123')
+  const dated = 'Updated 2026-11-30 12:00, then 07700 900456.'
+  const g = findPrivate(dated)
+  assert.equal(dated.slice(g!.at, g!.at + g!.length).trim(), '07700 900456')
 })

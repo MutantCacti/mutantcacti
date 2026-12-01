@@ -33,12 +33,31 @@ document.addEventListener('submit', async (e) => {
     const fresh = new DOMParser().parseFromString(await res.text(), 'text/html').getElementById(section.id)
     if (!res.ok || !fresh) throw new Error(`the server answered ${res.status}`)
     const y = window.scrollY
+    const flash = fresh.querySelector('.flash')
+    const refused = flash && flash.dataset.refused === 'yes'
+    // A refused save never loses writing: everything typed in this section goes back into the fresh one.
+    if (refused) for (const el of section.querySelectorAll('textarea[name], input[name]:not([type=hidden]):not([type=file])')) {
+      const twin = fresh.querySelector(`form[action="${el.form?.getAttribute('action')}"] [name="${el.name}"]`)
+      if (twin) twin.value = el.value
+    }
     section.replaceWith(fresh)
     window.scrollTo(window.scrollX, y)   // the browser's scroll anchoring can nudge the page as the section changes
-    const flash = fresh.querySelector('.flash')
-    if (flash && !flash.hidden) setTimeout(() => (flash.hidden = true), 4000)
-    if (where) fresh.querySelector(`form[action="${where[0]}"] [name="${where[1]}"]`)?.focus({ preventScroll: true })
-    else fresh.querySelector(`form[action="${form.getAttribute('action')}"] button`)?.focus({ preventScroll: true })
+    if (refused) {
+      // select the part that was refused, so it can be changed straight away
+      const field = fresh.querySelector(`form[action="${form.getAttribute('action')}"] textarea, form[action="${form.getAttribute('action')}"] input[name="value"]`)
+      const [at, length] = (flash.dataset.mark || '').split('-').map(Number)
+      if (field && length) {
+        field.focus({ preventScroll: true })
+        field.setSelectionRange(at, at + length)
+      }
+    } else {
+      for (const el of section.querySelectorAll('textarea[name], input[name]')) forget(el)   // saved: the draft has done its job
+      if (flash && !flash.hidden) setTimeout(() => (flash.hidden = true), 4000)
+    }
+    if (!refused) {
+      if (where) fresh.querySelector(`form[action="${where[0]}"] [name="${where[1]}"]`)?.focus({ preventScroll: true })
+      else fresh.querySelector(`form[action="${form.getAttribute('action')}"] button`)?.focus({ preventScroll: true })
+    }
     document.body.dataset.saves = String(Number(document.body.dataset.saves || 0) + 1)   // tests wait on this
   } catch (err) {
     if (button) button.disabled = false
@@ -50,3 +69,26 @@ document.addEventListener('submit', async (e) => {
     document.body.dataset.saves = String(Number(document.body.dataset.saves || 0) + 1)
   }
 })
+
+// Drafts: everything typed into a text box is kept in this browser as you type, and put back if the page is
+// reloaded, closed or crashes before it is saved. A successful save clears the draft.
+const draftKey = (el) => `mutantcacti-draft:${location.pathname}:${el.form?.getAttribute('action')}:${el.name}`
+function forget(el) {
+  try { localStorage.removeItem(draftKey(el)) } catch (e) {}
+}
+document.addEventListener('input', (e) => {
+  const el = e.target
+  if (!el.closest || !el.closest('.admin') || !el.name || el.type === 'file' || el.type === 'hidden') return
+  try { localStorage.setItem(draftKey(el), el.value) } catch (e) {}
+})
+for (const el of document.querySelectorAll('.admin textarea[name], .admin input[name]:not([type=hidden]):not([type=file])')) {
+  let draft = null
+  try { draft = localStorage.getItem(draftKey(el)) } catch (e) {}
+  if (draft === null || draft === el.value) continue
+  el.value = draft
+  const flash = el.closest('section.field')?.querySelector('.flash')
+  if (flash) {
+    flash.textContent = 'Unsaved writing from before was put back in the box. Save it, or clear it.'
+    flash.hidden = false
+  }
+}

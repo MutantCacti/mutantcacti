@@ -18,17 +18,30 @@ export const PHONE = new RegExp(
     String.raw`(?<!\d)(?:\d[\s.-]?){10,}`,
   ].join('|'),
 )
-// A UK postcode, in capitals or not.
-export const POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i
-// A street address: a house number, one to three capitalised words, and a kind of street.
+// A UK postcode, in capitals as they are written (lower case matched too much ordinary writing).
+export const POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/
+// A street address: a house number, one to three capitalised words, and a word that only names a street
+// (not Way, Close, Park, Court and the like, which ordinary sentences use).
 export const ADDRESS =
-  /\b\d{1,4}[A-Za-z]?,?\s+(?:[A-Z][a-z'’]+\s+){1,3}(?:Street|St|Road|Rd|Drive|Dr|Avenue|Ave|Lane|Ln|Place|Pl|Crescent|Cres|Court|Ct|Terrace|Gardens|Way|Close|Square|Sq|Wynd|Row|Walk|Park|Hill|Grove|Mews)\b/
+  /\b\d{1,4}[A-Za-z]?,?\s+(?:[A-Z][a-z'’]+\s+){1,3}(?:Street|Road|Drive|Avenue|Lane|Crescent|Wynd)\b/
 
 // Dates and times ("2026-11-30 12:00") and web addresses are not phone numbers, so they are set aside first.
 const NOT_PHONES = /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?\b|https?:\/\/\S+/g
 
-export const private_ = (text: string) =>
-  EMAIL.test(text) || PHONE.test(text.replace(NOT_PHONES, ' ')) || POSTCODE.test(text) || ADDRESS.test(text)
+/** The first email address, phone number, postcode or street address in the text: what it looks like and where. */
+export function findPrivate(text: string): { kind: string; at: number; length: number } | null {
+  const masked = text.replace(NOT_PHONES, (m) => ' '.repeat(m.length))   // same length, so positions still match
+  const hits = [
+    ['an email address', EMAIL.exec(text)],
+    ['a phone number', PHONE.exec(masked)],
+    ['a postcode', POSTCODE.exec(text)],
+    ['a street address', ADDRESS.exec(text)],
+  ] as const
+  for (const [kind, m] of hits) if (m) return { kind, at: m.index, length: m[0].length }
+  return null
+}
+
+export const private_ = (text: string) => findPrivate(text) !== null
 
 // Phrases in the résumé that become links to their project's page on this site.
 export const LINKS: [string, string][] = [

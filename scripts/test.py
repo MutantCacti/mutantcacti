@@ -41,8 +41,8 @@ PHONE = re.compile("|".join([
     r"(?<![\d.,:/-])(?!(?:19|20)\d\d[\s.-](?:19|20)\d\d)\d{4}[\s.-]\d{4}(?![\d.,:/-])",
     r"(?<!\d)(?:\d[\s.-]?){10,}",
 ]))
-POSTCODE = re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b", re.I)
-ADDRESS = re.compile(r"\b\d{1,4}[A-Za-z]?,?\s+(?:[A-Z][a-z'’]+\s+){1,3}(?:Street|St|Road|Rd|Drive|Dr|Avenue|Ave|Lane|Ln|Place|Pl|Crescent|Cres|Court|Ct|Terrace|Gardens|Way|Close|Square|Sq|Wynd|Row|Walk|Park|Hill|Grove|Mews)\b")
+POSTCODE = re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b")
+ADDRESS = re.compile(r"\b\d{1,4}[A-Za-z]?,?\s+(?:[A-Z][a-z'’]+\s+){1,3}(?:Street|Road|Drive|Avenue|Lane|Crescent|Wynd)\b")
 NOT_PHONES = re.compile(r"\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?\b|https?://\S+")
 # The one address the site shows on purpose: in the profile beside the emblem (src/site.ts). Never in the résumé.
 PROFILE_EMAIL = "mutantcacti@gmail.com"
@@ -401,9 +401,21 @@ def admin():
         c.check("unticked" in flash() and page.locator('button.tickbutton.on').count() == 0, "and unticks")
 
         for bad in ["Call me on +44 7700 900123", "write to someone@example.org", "KY16 9ZZ"]:
-            page.fill('textarea[name="value"]', bad)
+            writing = "A long description written with care. " + bad + " And more after it."
+            page.fill('textarea[name="value"]', writing)
             save("text=Save notes")
             c.check(flash().startswith("Not saved"), f"notes holding {bad!r} are refused")
+            box = page.locator('#field-notes textarea[name="value"]')
+            c.check(box.input_value() == writing, f"a refused save keeps every word in the box ({bad!r})")
+            chosen = page.evaluate("(() => { const t = document.querySelector('#field-notes textarea'); return t.value.slice(t.selectionStart, t.selectionEnd) })()")
+            c.check(bad.split()[-1] in chosen or chosen in bad, f"the refused part is selected ({chosen!r})")
+        # unsaved writing survives a reload
+        page.fill('#field-notes textarea[name="value"]', "Draft that was never saved.")
+        page.reload(wait_until="networkidle")
+        c.check(page.locator('#field-notes textarea[name="value"]').input_value() == "Draft that was never saved.", "unsaved writing comes back after a reload")
+        c.check("put back" in page.locator("#field-notes .flash").inner_text(), "and says it was put back")
+        page.evaluate("localStorage.clear()")
+        page.goto(BASE + "/admin/shelf", wait_until="networkidle")
         page.goto(BASE + "/shelf", wait_until="networkidle")
         c.check("Sends a thing to me" in page.locator(".notes").inner_text(), "a refused save leaves the notes as they were")
 
