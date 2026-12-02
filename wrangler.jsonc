@@ -1,0 +1,23 @@
+// mutantcacti.com: one Worker, server-side rendered with Hono, one D1 database.
+// Local: `uv run mc-start`. Deploy: `uv run mc-deploy` (it creates the database and writes its id here).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mutantcacti",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],   // for Puppeteer, which prints the résumé PDF
+  "assets": { "directory": "./public" },
+  // the résumé's Google Doc; its public export is read and cleaned on load (src/stores/resume.ts)
+  "vars": { "RESUME_DOC": "1e8cOt9UXZnNmj4_GXbxso5j6i0bwbrzC9m8USY-2_q0" },
+  // pictures uploaded in /admin, served at /media/<key>
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "mutantcacti-media" }],
+  // Cloudflare Browser Rendering (Workers Paid): prints /resume.pdf
+  "browser": { "binding": "BROWSER" },
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "mutantcacti", "database_id": "3067d09f-28e9-4aa2-a373-06e9d25e9cdb", "migrations_dir": "migrations" }
+  ],
+  // Secrets (`wrangler secret put NAME`): GITHUB_TOKEN (without it pages draw without GitHub's details),
+  // ACCESS_TEAM and ACCESS_AUD (without them /admin refuses everyone).
+  "observability": { "enabled": true }
+}

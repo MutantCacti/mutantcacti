@@ -1,0 +1,34 @@
+[project]
+name = "mutantcacti-scripts"
+version = "2.0"
+description = "Development commands for mutantcacti.com: install, start, test, deploy, and tools for filling the database"
+requires-python = ">=3.12"
+dependencies = [
+    "brotli>=1.2.1",
+    "fonttools>=4.69.1",
+    "numpy>=2.0",
+    "pillow>=11.0",
+    "playwright>=1.50",
+    "pypdf>=7.2.0",
+]
+
+[project.scripts]
+mc-help = "scripts.help:main"
+mc-install = "scripts.install:main"
+mc-start = "scripts.start:main"
+mc-test = "scripts.test:main"
+mc-deploy = "scripts.deploy:main"
+mc-pull = "scripts.pull:main"
+mc-art = "scripts.art:main"
+mc-refs = "scripts.refs:main"
+mc-gather = "scripts.gather:main"
+mc-tickets = "scripts.tickets:main"
+mc-seed = "scripts.seed:main"
+
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["scripts*"]

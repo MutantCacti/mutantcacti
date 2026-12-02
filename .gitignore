@@ -22,3 +22,12 @@ shelf/
 *.sw?
 *.tsbuildinfo
 *.sh
+data/
+
+# mutantcacti 2.0: built by mc-art from assets/, and wrangler's local state
+public/art/
+public/img/
+public/shots/
+public/fonts/
+.wrangler/
+*.egg-info/
